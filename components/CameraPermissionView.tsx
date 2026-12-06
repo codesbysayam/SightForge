@@ -2,14 +2,13 @@
 
 import React, { useState } from 'react';
 import {
-  Camera,
-  CameraOff,
   HelpCircle,
   RefreshCw,
   Image as ImageIcon,
-  ShieldAlert,
   ChevronDown,
   ChevronUp,
+  VideoOff,
+  Camera,
 } from 'lucide-react';
 import type { CameraDeviceOption, CameraStatus } from '../hooks/useCamera';
 
@@ -26,6 +25,55 @@ interface CameraPermissionViewProps {
   onSwitchToDemo?: () => void;
 }
 
+function OpticalLensIllustration({
+  tone,
+}: {
+  tone: 'standby' | 'requesting' | 'error';
+}) {
+  const accent =
+    tone === 'error' ? '#CE7186' : tone === 'requesting' ? '#E8B900' : '#E8B900';
+
+  return (
+    <svg
+      width="68"
+      height="68"
+      viewBox="0 0 68 68"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      {/* Outer framing ticks */}
+      <path
+        d="M12 20V14C12 12.8954 12.8954 12 14 12H20M48 12H54C55.1046 12 56 12.8954 56 14V20M56 48V54C56 55.1046 55.1046 56 54 56H48M20 56H14C12.8954 56 12 55.1046 12 54V48"
+        stroke="rgba(255,255,255,0.28)"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      {/* Concentric optical housing */}
+      <circle
+        cx="34"
+        cy="34"
+        r="19"
+        fill="rgba(255,255,255,0.03)"
+        stroke="rgba(255,255,255,0.16)"
+        strokeWidth="1.5"
+      />
+      <circle
+        cx="34"
+        cy="34"
+        r="12"
+        fill="rgba(23,26,23,0.9)"
+        stroke={accent}
+        strokeOpacity="0.65"
+        strokeWidth="1.5"
+      />
+      {/* Inner aperture core */}
+      <circle cx="34" cy="34" r="4.5" fill={accent} fillOpacity="0.92" />
+      <circle cx="39" cy="29" r="1.5" fill="rgba(255,255,255,0.65)" />
+    </svg>
+  );
+}
+
 export default function CameraPermissionView({
   videoRef,
   status,
@@ -40,158 +88,175 @@ export default function CameraPermissionView({
 }: CameraPermissionViewProps) {
   const [showGuide, setShowGuide] = useState(false);
 
-  const statusBadge =
+  const isErrorState =
+    status === 'denied' || status === 'unavailable' || status === 'error';
+
+  const statusMeta =
     status === 'requesting'
       ? {
-          label: 'Requesting permission',
-          className: 'bg-[#FFF9E8] text-[#7A5B00] border-[#E7B900]/50',
+          kicker: 'Requesting camera access',
+          heading: 'Waiting for browser permission',
+          tone: 'requesting' as const,
+          kickerClass: 'text-[#F5CC2E]',
         }
       : status === 'denied'
       ? {
-          label: 'Permission denied',
-          className: 'bg-[#FFF0F3] text-[#9F1239] border-[#FDA4AF]',
+          kicker: 'Permission denied',
+          heading: 'Camera access was blocked',
+          tone: 'error' as const,
+          kickerClass: 'text-[#F2A7B7]',
         }
       : status === 'unavailable'
       ? {
-          label: 'Camera unavailable',
-          className: 'bg-[#FFF0F3] text-[#9F1239] border-[#FDA4AF]',
+          kicker: 'No camera detected',
+          heading: 'Hardware camera unavailable',
+          tone: 'error' as const,
+          kickerClass: 'text-[#F2A7B7]',
         }
       : status === 'error'
       ? {
-          label: 'Connection error',
-          className: 'bg-[#FFF0F3] text-[#9F1239] border-[#FDA4AF]',
+          kicker: 'Stream error',
+          heading: 'Unable to initialize camera',
+          tone: 'error' as const,
+          kickerClass: 'text-[#F2A7B7]',
         }
       : {
-          label: 'Not connected',
-          className: 'bg-[#F2F3EF] text-[#374151] border-[#D9DCD5]',
+          kicker: 'Camera access required',
+          heading: 'Enable camera to start live inference',
+          tone: 'standby' as const,
+          kickerClass: 'text-[#E8B900]',
         };
 
-  const headingText =
-    status === 'requesting'
-      ? 'Connecting to camera...'
-      : status === 'denied'
-      ? 'Camera access required'
-      : status === 'unavailable'
-      ? 'Camera unavailable'
-      : status === 'error'
-      ? 'Camera connection error'
-      : 'Camera access required';
-
   return (
-    <section className="relative w-full h-full bg-[#181818] overflow-hidden">
+    <section className="relative w-full h-full bg-[#171A17] overflow-hidden">
       <video
         ref={videoRef}
         autoPlay
         muted
         playsInline
-        className="block w-full h-full object-contain bg-[#181818]"
+        className="block w-full h-full object-contain bg-[#171A17]"
       />
 
       {status !== 'connected' && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center p-4 sm:p-6 pt-14 pb-12 bg-[#141614]/95 overflow-y-auto">
-          <div className="w-full max-w-[480px] rounded-xl bg-[#222522] border border-white/15 shadow-lg p-5 sm:p-6 text-center space-y-3.5">
-            <div className="flex flex-col items-center gap-2.5">
+        <div className="absolute inset-0 z-20 camera-standby-grid flex items-center justify-center p-5 sm:p-8 pt-14 pb-14 overflow-y-auto">
+          {/* Subtle Architectural Corner Reticle Guides */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none hidden sm:block absolute top-14 left-5 w-4 h-4 border-t border-l border-white/18"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none hidden sm:block absolute top-14 right-5 w-4 h-4 border-t border-r border-white/18"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none hidden sm:block absolute bottom-12 left-5 w-4 h-4 border-b border-l border-white/18"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none hidden sm:block absolute bottom-12 right-5 w-4 h-4 border-b border-r border-white/18"
+          />
+
+          {/* Centered Optical Composition (No Heavy Box-in-a-Box) */}
+          <div className="w-full max-w-[460px] flex flex-col items-center text-center space-y-4">
+            <OpticalLensIllustration tone={statusMeta.tone} />
+
+            <div className="space-y-1.5">
               <div
-                className={`w-11 h-11 rounded-full flex items-center justify-center border ${
-                  status === 'denied' || status === 'unavailable' || status === 'error'
-                    ? 'bg-[#D96B83]/20 border-[#FDA4AF]/50 text-[#FDA4AF]'
-                    : 'bg-[#E7B900]/20 border-[#E7B900]/50 text-[#F5CC2E]'
-                }`}
+                className={`text-[11px] font-semibold tracking-[0.06em] ${statusMeta.kickerClass}`}
               >
-                {status === 'denied' ? (
-                  <ShieldAlert size={20} />
-                ) : status === 'unavailable' ? (
-                  <CameraOff size={20} />
-                ) : (
-                  <Camera size={20} />
-                )}
+                {statusMeta.kicker}
               </div>
-
-              <span
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-md border text-[11px] font-semibold tracking-wide ${statusBadge.className}`}
-              >
-                {statusBadge.label}
-              </span>
-
-              <h2 className="text-base font-bold text-white tracking-tight">
-                {headingText}
+              <h2 className="text-lg sm:text-[21px] font-bold text-white tracking-[-0.015em] leading-snug">
+                {statusMeta.heading}
               </h2>
             </div>
 
             {error ? (
               <p
                 role="alert"
-                className="text-xs sm:text-[13px] text-[#FFE4E6] bg-[#9F1239]/30 border border-[#FDA4AF]/35 rounded-lg px-3.5 py-2.5 leading-relaxed text-left"
+                className="w-full text-xs sm:text-[13px] text-[#FFE4E9] bg-[#9B2242]/28 border border-[#CE7186]/40 rounded-[12px] px-4 py-3 leading-relaxed text-left"
               >
                 {error}
               </p>
             ) : (
-              <p className="text-xs sm:text-[13px] text-white/90 leading-relaxed">
-                SIGHTFORGE requests camera permission only when you click below. Enable
-                camera access in your browser to run live video inference.
+              <p className="text-xs sm:text-[13px] text-white/75 leading-relaxed max-w-[390px]">
+                Browser permission is requested only when you click below. Frames stay
+                entirely local inside your browser for COCO-SSD inference.
               </p>
             )}
 
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {/* Primary & Secondary Actions */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={onStartCamera}
                 disabled={status === 'requesting'}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-lg bg-[#E7B900] hover:bg-[#D4A800] disabled:opacity-60 disabled:cursor-wait text-[#111310] font-semibold text-xs transition-colors cursor-pointer"
+                className="sf-button sf-button--primary min-h-[42px] px-5 text-[13px]"
               >
-                <RefreshCw size={14} className={status === 'requesting' ? 'animate-spin' : ''} />
+                {status === 'requesting' ? (
+                  <RefreshCw size={15} className="animate-spin" />
+                ) : isErrorState ? (
+                  <RefreshCw size={15} />
+                ) : (
+                  <Camera size={15} />
+                )}
                 <span>
                   {status === 'requesting'
-                    ? 'Requesting...'
+                    ? 'Requesting access...'
                     : status === 'idle'
-                    ? 'Allow Camera'
-                    : 'Retry Camera'}
+                    ? 'Enable camera'
+                    : 'Retry camera'}
                 </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowGuide((prev) => !prev)}
-                aria-expanded={showGuide}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium text-xs border border-white/20 transition-colors cursor-pointer"
-              >
-                <HelpCircle size={14} />
-                <span>Camera Settings Guide</span>
-                {showGuide ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               </button>
 
               {onSwitchToDemo && (
                 <button
                   type="button"
                   onClick={onSwitchToDemo}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-lg bg-white/5 hover:bg-white/15 text-white/95 font-medium text-xs border border-white/15 transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-[10px] bg-white/8 hover:bg-white/14 text-white/92 font-medium text-xs border border-white/16 transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  <ImageIcon size={14} />
-                  <span>Use Demo Image</span>
+                  <ImageIcon size={14} className="text-white/75" />
+                  <span>Inspect static demo</span>
                 </button>
               )}
             </div>
 
+            {/* Quiet Setup Guide Toggle */}
+            <div className="pt-0.5">
+              <button
+                type="button"
+                onClick={() => setShowGuide((prev) => !prev)}
+                aria-expanded={showGuide}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-white/65 hover:text-white transition-colors cursor-pointer py-1 px-2 rounded-[8px]"
+              >
+                <HelpCircle size={13} />
+                <span>Camera setup guide</span>
+                {showGuide ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+              </button>
+            </div>
+
             {showGuide && (
-              <div className="mt-2 rounded-lg bg-[#141614] border border-white/15 p-3.5 text-left text-[11px] sm:text-xs text-white/90 space-y-1.5">
+              <div className="w-full rounded-[12px] bg-[#222621]/95 border border-white/14 p-4 text-left text-[11px] sm:text-xs text-white/85 space-y-2">
                 <div className="font-semibold text-[#F5CC2E]">
-                  How to enable camera access:
+                  Enabling local browser camera access
                 </div>
-                <ol className="list-decimal list-inside space-y-1 text-white/85 leading-relaxed">
+                <ol className="list-decimal list-inside space-y-1.5 text-white/80 leading-relaxed">
                   <li>
-                    Click the lock / site-settings icon in your browser address bar and set{' '}
+                    Open the site-settings or lock icon in your browser address bar and set{' '}
                     <span className="font-semibold text-white">Camera</span> to{' '}
                     <span className="font-semibold text-white">Allow</span>.
                   </li>
                   <li>
-                    Ensure no other app (Zoom, Teams, OBS) is locking your webcam, then click{' '}
-                    <span className="font-semibold text-white">Retry Camera</span>.
+                    Verify no other meeting or capture application is locking your webcam,
+                    then click{' '}
+                    <span className="font-semibold text-white">Enable camera</span>.
                   </li>
                   {isEmbeddedIframe && (
                     <li>
-                      You are viewing inside an embedded preview iframe. If the host preview
-                      still blocks camera delegation after reloading, open the standalone HTTPS
-                      deployment URL in a new browser tab.
+                      You are viewing inside an embedded preview frame. If camera delegation
+                      remains restricted, open the standalone HTTPS URL in a dedicated browser
+                      tab.
                     </li>
                   )}
                 </ol>
@@ -201,11 +266,12 @@ export default function CameraPermissionView({
         </div>
       )}
 
+      {/* Connected Hardware Camera Compact Control Bar (Bottom-Right to Stay Clear of Telemetry) */}
       {status === 'connected' && (
-        <div className="absolute bottom-12 left-3 z-30 flex flex-wrap items-center gap-2.5 px-3 py-2 rounded-lg bg-white text-[#1B1D1A] shadow-md border border-[#D9DCD5] text-xs">
-          <span className="flex items-center gap-1.5 font-semibold">
-            <span className="w-2 h-2 rounded-full bg-[#3F8F5B]" />
-            Camera connected
+        <div className="absolute bottom-3 right-3 z-30 flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-[12px] bg-[#171A17]/88 backdrop-blur-sm border border-white/16 text-white text-xs">
+          <span className="flex items-center gap-1.5 font-medium text-white/92 whitespace-nowrap">
+            <span className="w-2 h-2 rounded-full bg-[#42845A]" />
+            <span>Camera active</span>
           </span>
 
           {devices.length > 1 && onSwitchDevice && (
@@ -213,7 +279,7 @@ export default function CameraPermissionView({
               aria-label="Select camera device"
               value={activeDeviceId}
               onChange={(e) => onSwitchDevice(e.target.value)}
-              className="px-2 py-1 rounded border border-[#D9DCD5] bg-[#F7F7F3] text-[11px] font-medium text-[#1B1D1A] max-w-[160px]"
+              className="px-2 py-1 rounded-[7px] border border-white/18 bg-[#222621] text-[11px] font-medium text-white max-w-[160px]"
             >
               {devices.map((d) => (
                 <option key={d.deviceId} value={d.deviceId}>
@@ -226,9 +292,10 @@ export default function CameraPermissionView({
           <button
             type="button"
             onClick={onStopCamera}
-            className="min-h-[30px] px-3 py-1 rounded-md bg-[#E7B900] hover:bg-[#D4A800] text-[#111310] font-semibold text-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[28px] px-2.5 py-1 rounded-[7px] bg-white/12 hover:bg-white/20 text-white font-semibold text-[11px] transition-colors cursor-pointer whitespace-nowrap"
           >
-            Stop Camera
+            <VideoOff size={12} />
+            <span>Stop</span>
           </button>
         </div>
       )}

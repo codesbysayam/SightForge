@@ -92,16 +92,25 @@ export function createCVModelLoader(deps: ModelLoaderDeps = defaultDeps) {
       try {
         localError = null;
 
-        const [tf] = await Promise.all([
+        // Always load tfjs-core, tfjs-converter, and tfjs-backend-cpu up front.
+        // @tensorflow-models/coco-ssd explicitly switches from 'webgl' to 'cpu'
+        // inside infer() to run nonMaxSuppression, so 'cpu' must ALWAYS be
+        // registered in the TensorFlow.js backend registry even when WebGL is active.
+        const [tf, _converter, cpuBackend] = await Promise.all([
           deps.importTfCore(),
           deps.importConverter(),
+          deps.importCpuBackend(),
         ]);
+        // Reference exports to prevent bundler side-effect elimination on .fesm.min.js
+        void _converter;
+        void cpuBackend;
 
         let activeBackend: CVBackend | null = null;
 
         // Prefer WebGL for GPU-accelerated browser inference
         try {
-          await deps.importWebglBackend();
+          const webglBackend = await deps.importWebglBackend();
+          void webglBackend;
           const webglOk = await tf.setBackend('webgl');
           if (webglOk) {
             await tf.ready();
@@ -115,7 +124,6 @@ export function createCVModelLoader(deps: ModelLoaderDeps = defaultDeps) {
 
         // Fall back to CPU backend if WebGL is unavailable or fails initialization
         if (!activeBackend) {
-          await deps.importCpuBackend();
           const cpuOk = await tf.setBackend('cpu');
           await tf.ready();
           if (!cpuOk && tf.getBackend() !== 'cpu') {

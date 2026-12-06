@@ -107,6 +107,7 @@ async def process_frame(
     confidence: float = 0.30,
     iou: float = 0.45,
     camera_id: str = Query(default="default", min_length=1, max_length=64),
+    frame_id: Optional[int] = Query(default=None, ge=1),
 ) -> Dict[str, Any]:
     if not 0.0 <= confidence <= 1.0:
         raise HTTPException(
@@ -160,7 +161,12 @@ async def process_frame(
         pipeline = get_pipeline()
         pipeline.set_thresholds(confidence=confidence, iou=iou)
 
-        result = await run_in_threadpool(pipeline.process_frame, frame, camera_id)
+        result = await run_in_threadpool(
+            pipeline.process_frame,
+            frame,
+            camera_id,
+            frame_id,
+        )
         return result.to_dict()
 
     except HTTPException:

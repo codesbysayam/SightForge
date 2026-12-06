@@ -43,22 +43,21 @@ shell-ai:
 	docker-compose exec ai_engine /bin/bash
 
 test:
-	@echo "==> Testing Next.js Frontend..."
-	npm run test --prefix frontend || true
+	@echo "==> Testing Next.js Root Application..."
+	npm test
 	@echo "==> Testing FastAPI Backend..."
-	docker-compose exec backend pytest tests/ || true
+	pytest -q backend/app/tests ai_engine/tests
 
 lint:
-	@echo "==> Linting Frontend (TypeScript)..."
-	npm run lint || true
-	@echo "==> Linting Backend (flake8)..."
-	flake8 backend/app/ || true
-	@echo "==> Type-checking Backend (mypy)..."
-	mypy backend/app/ || true
+	@echo "==> Linting Root Application (TypeScript & ESLint)..."
+	npx tsc --noEmit
+	npm run lint
+	@echo "==> Linting Backend (ruff)..."
+	ruff check backend/app/cv backend/app/routes backend/app/schemas backend/app/core/config.py backend/app/main.py backend/app/tests
 
 format:
-	@echo "==> Auto-formatting Frontend (Prettier)..."
-	npm run format || true
+	@echo "==> Formatting Root Application (Prettier)..."
+	npx prettier --write app components hooks config context lib utils
 	@echo "==> Auto-formatting Backend (Black & Isort)..."
 	black backend/app/
 	isort backend/app/

@@ -5,15 +5,13 @@
 
 set -euo pipefail
 
-echo "==> Setting up SIGHTFORGE monorepo..."
+echo "==> Setting up SIGHTFORGE root workspace..."
 
-# Initialize Frontend Dependencies
-echo "==> Configuring Frontend (Next.js 15)..."
-cd frontend
+# Initialize Root Next.js Frontend Dependencies
+echo "==> Configuring Root Web Application (Next.js 15)..."
 npm install
-cd ..
 
-# Initialize Python Virtual Environment
+# Initialize Python Virtual Environment (Optional Backend & AI Engine)
 echo "==> Configuring Backend & AI Engine Virtual Environment..."
 python3 -m venv .venv
 source .venv/bin/activate

@@ -17,7 +17,33 @@ export interface BoundingBox {
   y2: number;
 }
 
+export interface RawDetectionCandidate {
+  bbox: BoundingBox;
+  className: string;
+  confidence: number;
+}
+
+export function isValidBoundingBox(
+  box: BoundingBox,
+  minAreaPx = 4
+): boolean {
+  if (
+    !Number.isFinite(box.x1) ||
+    !Number.isFinite(box.y1) ||
+    !Number.isFinite(box.x2) ||
+    !Number.isFinite(box.y2)
+  ) {
+    return false;
+  }
+  const width = box.x2 - box.x1;
+  const height = box.y2 - box.y1;
+  return width > 0 && height > 0 && width * height >= minAreaPx;
+}
+
 export function calculateIoU(boxA: BoundingBox, boxB: BoundingBox): number {
+  if (!isValidBoundingBox(boxA, 1) || !isValidBoundingBox(boxB, 1)) {
+    return 0;
+  }
   const xA = Math.max(boxA.x1, boxB.x1);
   const yA = Math.max(boxA.y1, boxB.y1);
   const xB = Math.min(boxA.x2, boxB.x2);
@@ -33,6 +59,31 @@ export function calculateIoU(boxA: BoundingBox, boxB: BoundingBox): number {
   return interArea / unionArea;
 }
 
+export function applyNonMaxSuppression(
+  detections: RawDetectionCandidate[],
+  iouThreshold: number
+): RawDetectionCandidate[] {
+  const validOnly = detections.filter(
+    (det) => Number.isFinite(det.confidence) && isValidBoundingBox(det.bbox)
+  );
+  if (validOnly.length <= 1) return validOnly;
+
+  const sorted = [...validOnly].sort((a, b) => b.confidence - a.confidence);
+  const kept: RawDetectionCandidate[] = [];
+
+  for (const candidate of sorted) {
+    const suppressed = kept.some(
+      (existing) =>
+        existing.className.toLowerCase() === candidate.className.toLowerCase() &&
+        calculateIoU(existing.bbox, candidate.bbox) > iouThreshold
+    );
+    if (!suppressed) {
+      kept.push(candidate);
+    }
+  }
+  return kept;
+}
+
 interface TrackedObject {
   id: number;
   bbox: BoundingBox;
@@ -45,6 +96,7 @@ interface TrackedObject {
 /**
  * Lightweight client-side greedy IoU tracker for browser-local detections.
  * Note: This is NOT ByteTrack. Real Ultralytics ByteTrack runs in the Python backend.
+ * Only tracks observed in the current frame are returned; aged/expired tracks are never emitted.
  */
 export class GreedyIoUTracker {
   private tracks: TrackedObject[] = [];
@@ -58,6 +110,7 @@ export class GreedyIoUTracker {
   }
 
   public setMatchThreshold(threshold: number): void {
+    if (!Number.isFinite(threshold)) return;
     this.matchThreshold = Math.max(0.05, Math.min(0.95, threshold));
   }
 
@@ -66,16 +119,21 @@ export class GreedyIoUTracker {
     this.nextTrackId = 1;
   }
 
-  public update(
-    detections: { bbox: BoundingBox; className: string; confidence: number }[]
-  ): CVDetection[] {
+  public getInternalTrackCount(): number {
+    return this.tracks.length;
+  }
+
+  public update(detections: RawDetectionCandidate[]): CVDetection[] {
+    const validDetections = detections.filter(
+      (det) => Number.isFinite(det.confidence) && isValidBoundingBox(det.bbox)
+    );
     const matchedTrackIndices = new Set<number>();
     const matchedDetIndices = new Set<number>();
     const results: CVDetection[] = [];
 
     // Step 1: Greedily match incoming detections with existing tracks by highest IoU
-    for (let d = 0; d < detections.length; d++) {
-      const det = detections[d];
+    for (let d = 0; d < validDetections.length; d++) {
+      const det = validDetections[d];
       let bestIoU = 0;
       let bestTrackIdx = -1;
 
@@ -102,7 +160,7 @@ export class GreedyIoUTracker {
         track.hits += 1;
 
         results.push({
-          class_id: 0,
+          class_id: det.className.toLowerCase() === 'person' ? 0 : 1,
           class_name: det.className,
           confidence: Math.round(det.confidence * 100) / 100,
           x1: det.bbox.x1,
@@ -114,10 +172,10 @@ export class GreedyIoUTracker {
       }
     }
 
-    // Step 2: Initialize new tracks for unmatched detections
-    for (let d = 0; d < detections.length; d++) {
+    // Step 2: Initialize new tracks for unmatched current-frame detections
+    for (let d = 0; d < validDetections.length; d++) {
       if (matchedDetIndices.has(d)) continue;
-      const det = detections[d];
+      const det = validDetections[d];
 
       const newId = this.nextTrackId++;
       this.tracks.push({
@@ -130,7 +188,7 @@ export class GreedyIoUTracker {
       });
 
       results.push({
-        class_id: 0,
+        class_id: det.className.toLowerCase() === 'person' ? 0 : 1,
         class_name: det.className,
         confidence: Math.round(det.confidence * 100) / 100,
         x1: det.bbox.x1,
@@ -141,7 +199,7 @@ export class GreedyIoUTracker {
       });
     }
 
-    // Step 3: Age existing unmatched tracks and prune expired tracks
+    // Step 3: Age unmatched tracks and prune expired tracks (never emitted in results)
     for (let t = this.tracks.length - 1; t >= 0; t--) {
       if (!matchedTrackIndices.has(t)) {
         this.tracks[t].age += 1;
@@ -169,12 +227,23 @@ export interface CVEngineParameters {
 
 /**
  * Client-side Computer Vision Engine (Modular TensorFlow.js COCO-SSD).
+ * Maintains isolated per-camera GreedyIoUTracker instances and strictly validates boxes.
  * Produces real object detections only; never fabricates pose keypoints or swallows model errors.
  */
 class CVModelEngine {
-  private tracker = new GreedyIoUTracker(15, 0.45);
+  private trackersByCamera = new Map<string, GreedyIoUTracker>();
   private confidenceThreshold = 0.35;
   private iouThreshold = 0.45;
+
+  private getTrackerForCamera(cameraId = 'default'): GreedyIoUTracker {
+    const key = cameraId.trim() || 'default';
+    let tracker = this.trackersByCamera.get(key);
+    if (!tracker) {
+      tracker = new GreedyIoUTracker(15, this.iouThreshold);
+      this.trackersByCamera.set(key, tracker);
+    }
+    return tracker;
+  }
 
   public getEngineName(): string {
     const loaded = getLoadedCVEngine();
@@ -182,6 +251,10 @@ class CVModelEngine {
       return `COCO-SSD Edge (${loaded.backend.toUpperCase()})`;
     }
     return 'COCO-SSD Edge';
+  }
+
+  public getModelIdentifier(): string {
+    return 'coco-ssd:lite_mobilenet_v2';
   }
 
   public getActiveBackend(): CVBackend | null {
@@ -199,7 +272,7 @@ class CVModelEngine {
 
   public resetModel(): void {
     resetCVModelLoader();
-    this.tracker.reset();
+    this.resetTracker();
   }
 
   public isReady(): boolean {
@@ -219,7 +292,7 @@ class CVModelEngine {
     if (!Number.isFinite(threshold)) return;
     const clamped = Math.max(0.05, Math.min(0.95, threshold));
     this.iouThreshold = clamped;
-    this.tracker.setMatchThreshold(clamped);
+    this.trackersByCamera.forEach((tracker) => tracker.setMatchThreshold(clamped));
   }
 
   public setParameters(params: Partial<CVEngineParameters>): void {
@@ -242,29 +315,14 @@ class CVModelEngine {
     this.setIouThreshold(threshold);
   }
 
-  public resetTracker(): void {
-    this.tracker.reset();
-  }
-
-  private applyNms(
-    detections: { bbox: BoundingBox; className: string; confidence: number }[],
-    iouThreshold: number
-  ): { bbox: BoundingBox; className: string; confidence: number }[] {
-    if (detections.length <= 1) return detections;
-    const sorted = [...detections].sort((a, b) => b.confidence - a.confidence);
-    const kept: { bbox: BoundingBox; className: string; confidence: number }[] = [];
-
-    for (const candidate of sorted) {
-      const suppressed = kept.some(
-        (existing) =>
-          existing.className.toLowerCase() === candidate.className.toLowerCase() &&
-          calculateIoU(existing.bbox, candidate.bbox) > iouThreshold
-      );
-      if (!suppressed) {
-        kept.push(candidate);
-      }
+  public resetTracker(cameraId?: string): void {
+    if (cameraId) {
+      const tracker = this.trackersByCamera.get(cameraId.trim() || 'default');
+      tracker?.reset();
+      return;
     }
-    return kept;
+    this.trackersByCamera.forEach((tracker) => tracker.reset());
+    this.trackersByCamera.clear();
   }
 
   public async detectFrame(
@@ -272,9 +330,21 @@ class CVModelEngine {
     srcWidth: number,
     srcHeight: number,
     minConfidence?: number,
-    targetClasses: string[] = ['Person']
-  ): Promise<{ detections: CVDetection[]; poses: CVPose[]; rawCount: number }> {
-    if (srcWidth <= 0 || srcHeight <= 0) {
+    targetClasses: string[] = ['Person'],
+    cameraId = 'default'
+  ): Promise<{
+    detections: CVDetection[];
+    poses: CVPose[];
+    rawCount: number;
+    model: string;
+    device: string;
+  }> {
+    if (
+      !Number.isFinite(srcWidth) ||
+      !Number.isFinite(srcHeight) ||
+      srcWidth <= 0 ||
+      srcHeight <= 0
+    ) {
       throw new Error('[SIGHTFORGE CV] Invalid frame dimensions for inference.');
     }
 
@@ -298,14 +368,17 @@ class CVModelEngine {
       );
 
       const targetClassLower = targetClasses.map((c) => c.toLowerCase());
-      const validDetections: {
-        bbox: BoundingBox;
-        className: string;
-        confidence: number;
-      }[] = [];
+      const validDetections: RawDetectionCandidate[] = [];
 
       for (const pred of rawPredictions) {
-        const predClass = pred.class.toLowerCase();
+        if (!pred || !Array.isArray(pred.bbox) || pred.bbox.length < 4) {
+          continue;
+        }
+        if (!Number.isFinite(pred.score) || pred.score < effectiveConfidence) {
+          continue;
+        }
+
+        const predClass = String(pred.class || '').toLowerCase();
         const matchesTarget =
           targetClassLower.length === 0 ||
           targetClassLower.includes(predClass) ||
@@ -315,28 +388,44 @@ class CVModelEngine {
           (targetClassLower.includes('box') &&
             (predClass === 'suitcase' || predClass === 'box'));
 
-        if (matchesTarget && pred.score >= effectiveConfidence) {
-          const [bx, by, bw, bh] = pred.bbox;
-          const x1 = Math.max(0, bx);
-          const y1 = Math.max(0, by);
-          const x2 = Math.min(srcWidth, bx + bw);
-          const y2 = Math.min(srcHeight, by + bh);
+        if (!matchesTarget) continue;
 
-          if (x2 > x1 && y2 > y1) {
-            validDetections.push({
-              bbox: { x1, y1, x2, y2 },
-              className: pred.class.charAt(0).toUpperCase() + pred.class.slice(1),
-              confidence: pred.score,
-            });
-          }
+        const [bx, by, bw, bh] = pred.bbox;
+        if (
+          !Number.isFinite(bx) ||
+          !Number.isFinite(by) ||
+          !Number.isFinite(bw) ||
+          !Number.isFinite(bh) ||
+          bw <= 0 ||
+          bh <= 0
+        ) {
+          continue;
+        }
+
+        const x1 = Math.max(0, bx);
+        const y1 = Math.max(0, by);
+        const x2 = Math.min(srcWidth, bx + bw);
+        const y2 = Math.min(srcHeight, by + bh);
+        const candidateBox: BoundingBox = { x1, y1, x2, y2 };
+
+        if (isValidBoundingBox(candidateBox)) {
+          validDetections.push({
+            bbox: candidateBox,
+            className: predClass.charAt(0).toUpperCase() + predClass.slice(1),
+            confidence: pred.score,
+          });
         }
       }
 
-      // Apply Non-Maximum Suppression using the active IoU threshold before tracking
-      const filteredDetections = this.applyNms(validDetections, this.iouThreshold);
+      // Apply Non-Maximum Suppression before tracking
+      const filteredDetections = applyNonMaxSuppression(
+        validDetections,
+        this.iouThreshold
+      );
 
-      // Associate detections across consecutive frames using greedy IoU matching
-      const trackedDetections = this.tracker.update(filteredDetections);
+      // Associate detections across consecutive frames using per-camera greedy IoU matching
+      const tracker = this.getTrackerForCamera(cameraId);
+      const trackedDetections = tracker.update(filteredDetections);
 
       trackedDetections.forEach((d) => {
         d.x1_norm = srcWidth > 0 ? d.x1 / srcWidth : 0;
@@ -353,6 +442,8 @@ class CVModelEngine {
         detections: trackedDetections,
         poses,
         rawCount: rawPredictions.length,
+        model: this.getModelIdentifier(),
+        device: loaded.backend,
       };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);

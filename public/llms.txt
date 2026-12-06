@@ -1,0 +1,23 @@
+# SIGHTFORGE
+
+> See. Track. Understand. — Real-Time Computer Vision and Multi-Camera Edge Platform.
+
+## Overview
+
+SIGHTFORGE is a light-mode computer vision operations console built with Next.js 15, React 19, and modular TensorFlow.js (`@tensorflow/tfjs-core`, `@tensorflow/tfjs-converter`, `@tensorflow/tfjs-backend-webgl`, `@tensorflow/tfjs-backend-cpu`, `@tensorflow-models/coco-ssd`).
+
+## Architecture
+
+- **Browser-Local Edge Inference**: Runs client-side COCO-SSD person detection with WebGL acceleration (automatic CPU fallback) and per-camera greedy IoU tracking directly in the browser. Requires no API keys or external cloud inference to operate a local webcam.
+- **Optional FastAPI & YOLOv8 Backend**: Supports optional self-hosted deployment (`backend/` and `ai_engine/`) for RTSP ingestion, YOLOv8 person detection, YOLOv8-Pose 17-keypoint skeletons, and Ultralytics ByteTrack multi-object tracking.
+- **Health Endpoints**:
+  - `GET /api/health` — Frontend service health and optional backend mode status.
+  - `GET /api/health/live` — Liveness probe.
+  - `GET /api/health/ready` — Readiness probe (returns HTTP 200 in local-edge mode or verifies configured `BACKEND_URL`).
+
+## Core Capabilities
+
+- User-initiated browser camera access (`getUserMedia`) with automatic constraint fallback and device switching.
+- Real-time `<canvas>` bounding-box overlay aligned to source video aspect ratio (`object-contain` / `object-cover`).
+- Real-time confidence threshold and IoU NMS / tracking controls via React Context (`CVSettingsProvider`).
+- Stream-aware monotonic `frame_id` acceptance, stale-frame expiry, and atomic zero-ghost frame state replacement.

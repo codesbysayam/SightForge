@@ -1,78 +1,74 @@
-# SIGHTFORGE: Real-Time Computer Vision Platform
+# SIGHTFORGE — Real-Time Computer Vision Platform
 
-SIGHTFORGE is an enterprise-grade platform designed for real-time edge computer vision, multi-stream video analysis, YOLOv8 object detection, human pose estimation, and persistent Multi-Object Tracking (ByteTrack).
+> **See. Track. Understand.**
+
+SIGHTFORGE is a light-first computer vision operations platform with two clearly separated runtime modes:
+
+1. **Browser-Local Edge Mode (Default, Zero API Keys Required)**: Runs directly from the root Next.js 15 application using modular TensorFlow.js (`@tensorflow/tfjs-core`, `@tensorflow/tfjs-converter`, `@tensorflow/tfjs-backend-webgl`, `@tensorflow/tfjs-backend-cpu`), `@tensorflow-models/coco-ssd` (`lite_mobilenet_v2`), and a per-camera client-side **Greedy IoU Tracker**.
+2. **Optional Self-Hosted Python Backend Mode (`backend/` + `ai_engine/`)**: Adds FastAPI REST endpoints, Ultralytics **YOLOv8** person detection, **YOLOv8-Pose** (17 COCO keypoints), **ByteTrack** multi-object tracking, and server-side RTSP camera ingestion.
 
 ---
 
-## Computer Vision Pipeline
+## Repository Structure (Single Source of Truth)
 
+The **root directory** is the sole active web application:
+
+- `app/` — Next.js 15 App Router pages, SEO routes (`robots.ts`, `sitemap.ts`, `icon.svg`), error boundaries, and health endpoints (`/api/health`, `/api/health/live`, `/api/health/ready`).
+- `components/` — Operations UI (`AppLayout`, `Header`, `Sidebar`, `CameraStream`, `CameraPermissionView`, `ObjectDetectionOverlay`, `CVControlPanel`, `CVDebugPanel`, `pages/*`, `overview/ProductStory`, `motion/Reveal`).
+- `context/` — `CVSettingsContext` for real-time confidence and IoU threshold synchronization.
+- `hooks/` — `useCamera` (browser `getUserMedia` lifecycle) and `useCVFrame` (stream-aware monotonic frame acceptance and stale-frame expiry).
+- `lib/` — Modular TensorFlow.js model loader (`lib/cv/model-loader.ts`), person detection helper, strict JSON API client (`lib/api.ts`), and backend health probe (`lib/api/health.ts`).
+- `utils/` — `CVModelEngine`, per-camera `GreedyIoUTracker`, box validation, and NMS.
+- `backend/` & `ai_engine/` — Optional FastAPI and PyTorch/YOLOv8 services.
+- `tests/` — Automated Node.js unit test suites (`npm test`).
+
+---
+
+## Canonical CV Frame Contract
+
+Both TypeScript (`hooks/useCVFrame.ts`) and Python (`backend/app/cv/schemas.py`) emit the same canonical 13-field frame schema:
+
+```json
+{
+  "stream_id": "CAM-WEBCAM",
+  "frame_id": 1001,
+  "timestamp": 1735689600000,
+  "frame_width": 1280,
+  "frame_height": 720,
+  "detections": [],
+  "poses": [],
+  "faces": [],
+  "person_count": 0,
+  "tracked_person_count": 0,
+  "inference_ms": 18.4,
+  "model": "coco-ssd:lite_mobilenet_v2",
+  "device": "webgl"
+}
 ```
-Camera / Video Stream
-       │
-       ▼
-OpenCV / WebRTC Frame Capture (1280x720 / 1920x1080)
-       │
-       ▼
-Frame Validation & Foreground Pixel Verification
-       │
-  ┌────┴─────────────────────────────┐
-  │                                  │
-  ▼                                  ▼
-YOLOv8 Person Detector         YOLOv8 Pose Estimator
-(COCO Class ID 0 = Person)     (17 COCO Keypoints)
-  │                                  │
-  ▼                                  ▼
-Non-Maximum Suppression (IoU 0.45)  Eyes / Nose / Ears / Limbs
-  │                                  │
-  └──────────────────┬───────────────┘
-                     │
-                     ▼
-             ByteTrack Tracker
-       (Persistent Object Track IDs)
-                     │
-                     ▼
-          Canonical CV Result Frame
-                     │
-                     ▼
-         HTML5 Canvas Overlay (16:9)
-     (Person Bounding Boxes + Skeleton)
-                     │
-                     ▼
-        Live Telemetry & Counting
-```
+
+### Frame State & Tracking Guarantees
+- **Atomic Replacement**: Every accepted frame replaces previous detections atomically; detections are never merged across frames.
+- **Out-of-Order & Stream-Mismatch Protection**: Frames with `frame_id <= lastFrameId` or belonging to a previous `stream_id` are rejected.
+- **Stale-Frame Expiry**: If a stream drops or stalls past `staleAfterMs`, stale frames are automatically cleared.
+- **Zero-Ghost Empty Frames**: When no person is detected, `detections: []`, `person_count: 0`, and `tracked_person_count: 0` clear the `<canvas>` overlay immediately.
+- **Honest Capability Boundaries**: Browser COCO-SSD never fabricates pose keypoints; pose skeletons are rendered only when supplied by the optional YOLOv8-Pose backend.
 
 ---
 
-## Detection State Lifecycle
-
-1. **Authoritative Current Frame**: Every processed frame produces a complete, self-contained CV state (`CVFrame`).
-2. **Atomic Replacement**: Current frame state atomically replaces previous frame state. Detection arrays are never merged across frames.
-3. **Empty Detections Are Valid**: When a room is empty or a subject leaves the frame, the engine emits `detections: []`, `poses: []`, `person_count: 0`, and `tracked_person_count: 0`, instantly clearing all canvas boxes and skeleton lines.
-4. **Current Tracks vs Track History**:
-   - **Current Tracks**: Visible subjects present in the active frame (`tracked_person_count`).
-   - **Track History / Audit Logs**: Retained in historical analytics for audit compliance, but never used to render live overlays.
-5. **Camera Switch & Disconnect Safety**: Switching cameras or pausing immediately invokes `resetFrame()`, eliminating stale ghost bounding boxes across streams.
-
----
-
-## SIGHTFORGE Design System
-
-- **Light-Only Theme**: Professional warm off-white (`#F7F7F3`), crisp white cards (`#FFFFFF`), warm surfaces (`#FFF9E8`), and subtle borders (`#D9DCD5`).
-- **Accent Colors**: Accent Yellow (`#E7B900`), Status Green (`#3F8F5B`), Alert Pink (`#D96B83`), Technical Blue (`#4D78A8`).
-- **Typography Hierarchy**:
-  - `Montserrat` for primary UI navigation, sidebar, buttons, and form labels.
-  - `Arial Black` for major KPI numerical metrics.
-  - `Times New Roman` for editorial report and audit titles.
-  - `Aharoni` for selective brand moments.
-
----
-
-## Testing & Diagnostics
+## Local Development & Verification
 
 ```bash
-# Test CV pipeline on sample frame
-python scripts/test_cv_pipeline.py --confidence 0.35 --iou 0.45
+# Install root dependencies
+npm install
 
-# Test person detection
-python scripts/test_person_detection.py --confidence 0.35
+# Run development server on port 3000
+npm run dev
+
+# Type-check, lint, test, and build production standalone bundle
+npx tsc --noEmit
+npm run lint
+npm test
+npm run build
 ```
+
+See `docs/STANDALONE_DEPLOYMENT.md` for standalone HTTPS deployment guidance (required for testing browser camera access outside embedded previews) and `docs/REPAIR_AUDIT.md` for the full audit and verification ledger.

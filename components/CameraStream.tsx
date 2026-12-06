@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  Camera,
   Play,
   Pause,
   Plus,
@@ -21,12 +20,23 @@ import {
   AlertTriangle,
   Radio,
   RefreshCw,
+  Tag,
+  Hash,
+  Percent,
+  RotateCcw,
+  Layers,
 } from 'lucide-react';
 import { ObjectDetectionOverlay } from './ObjectDetectionOverlay';
 import CVDebugPanel from './CVDebugPanel';
 import CameraPermissionView from './CameraPermissionView';
-import { useCVFrame } from '../hooks/useCVFrame';
-import { useCamera } from '../hooks/useCamera';
+import { useCVFrame, type CVFrame } from '../hooks/useCVFrame';
+import { useCamera, type CameraStatus } from '../hooks/useCamera';
+import {
+  CV_PRESETS,
+  MAX_THRESHOLD,
+  MIN_THRESHOLD,
+  useCVSettings,
+} from '../context/CVSettingsContext';
 import { cvEngine, type CVEngineStatus } from '../utils/cvEngine';
 import { publicConfig } from '../config/env';
 import {
@@ -34,15 +44,16 @@ import {
   resolveHealthUrl,
   type BackendHealth,
 } from '../lib/api/health';
+import type { TelemetrySample } from './pages/AnalyticsPage';
 
 export const CLASS_COLORS: Record<string, string> = {
-  Person: '#3F8F5B',
-  Car: '#4D78A8',
+  Person: '#42845A',
+  Car: '#5279A4',
   Truck: '#7C3AED',
-  Forklift: '#E7B900',
-  Briefcase: '#555B55',
+  Forklift: '#E8B900',
+  Briefcase: '#555B53',
   Backpack: '#0D9488',
-  Box: '#D96B83',
+  Box: '#CE7186',
 };
 
 export type CameraSourceType = 'hardware_webcam' | 'demo_image' | 'rtsp_pending';
@@ -71,16 +82,33 @@ export interface ActivityEvent {
   confidence: number;
   trackId: string | number;
   timestamp: string;
+  recordedAtMs?: number;
 }
 
-const INITIAL_CAMERAS: CameraData[] = [
+export interface EngineDiagnosticsSnapshot {
+  cvFrame: CVFrame;
+  droppedFrameCount: number;
+  isStale: boolean;
+  isModelReady: boolean;
+  isModelInitializing: boolean;
+  cvError: string | null;
+  engineStatus: CVEngineStatus;
+  engineLabel: string;
+  liveFps: number | null;
+  liveLatencyMs: number;
+  activeCameraName: string;
+  activeSourceType: CameraSourceType;
+  cameraStatus: CameraStatus;
+}
+
+export const INITIAL_CAMERAS: CameraData[] = [
   {
     id: 'CAM-WEBCAM',
     name: 'Local Hardware Camera',
     source_type: 'hardware_webcam',
     rtsp_url: 'webcam://local-device',
     is_active: true,
-    location: 'Workstation Browser Video Device',
+    location: 'Browser video device',
     resolution: 'Pending',
     fps: 0,
     bitrate: 'Local Stream',
@@ -92,28 +120,38 @@ const INITIAL_CAMERAS: CameraData[] = [
   },
   {
     id: 'DEMO-SAMPLE',
-    name: 'Demo Test Frame (Static Sample)',
+    name: 'Demo Test Frame',
     source_type: 'demo_image',
     rtsp_url: '',
     is_active: false,
-    location: 'Static Test Image — Not a Live Camera',
-    resolution: '1280x853',
+    location: 'Static sample image · Not live',
+    resolution: '1280 × 720',
     fps: 0,
     bitrate: 'Static Image',
     device_status: 'demo',
     gpu_allocated: 'Client Browser (COCO-SSD)',
     active_tracks: 0,
     classes: ['Person'],
-    feed_url:
-      'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1280&q=80',
+    feed_url: '/assets/demo-workspace-frame.jpg',
   },
 ];
 
-export default function CameraStream({
-  onSelectCameraId,
-  onMetricsUpdate,
-}: {
+export interface CameraStreamProps {
+  selectedCameraId?: string;
   onSelectCameraId?: (id: string) => void;
+  onCamerasChange?: (cameras: CameraData[]) => void;
+  onEventLogged?: (event: ActivityEvent) => void;
+  onTelemetrySample?: (sample: TelemetrySample, cameraName: string) => void;
+  onWebcamStateChange?: (state: {
+    status: CameraStatus;
+    resolution: string | null;
+    liveFps: number | null;
+    lastFrameTime: string | null;
+  }) => void;
+  onApiHealthChange?: (health: BackendHealth | null, isChecking: boolean) => void;
+  apiHealthCheckTrigger?: number;
+  engineRetryTrigger?: number;
+  onEngineSnapshot?: (snapshot: EngineDiagnosticsSnapshot) => void;
   onMetricsUpdate?: (metrics: {
     activeCameraCount: number;
     totalCameraCount: number;
@@ -123,32 +161,44 @@ export default function CameraStream({
     engineStatus: CVEngineStatus;
     engineLabel: string;
   }) => void;
-}) {
+}
+
+export default function CameraStream({
+  selectedCameraId,
+  onSelectCameraId,
+  onCamerasChange,
+  onEventLogged,
+  onTelemetrySample,
+  onWebcamStateChange,
+  onApiHealthChange,
+  apiHealthCheckTrigger = 0,
+  engineRetryTrigger = 0,
+  onEngineSnapshot,
+  onMetricsUpdate,
+}: CameraStreamProps) {
   const {
-    cvFrame,
-    detections,
-    poses,
-    personCount,
-    trackedPersonCount,
-    receiveFrame,
-    resetFrame,
-  } = useCVFrame();
+    confidenceThreshold,
+    iouThreshold,
+    activePreset,
+    isDirty,
+    setConfidenceThreshold,
+    setIouThreshold,
+    applyPreset,
+    resetDefaults,
+  } = useCVSettings();
 
   const [cameras, setCameras] = useState<CameraData[]>(INITIAL_CAMERAS);
   const [selectedCam, setSelectedCam] = useState<CameraData>(INITIAL_CAMERAS[0]);
   const [cameraSearch, setCameraSearch] = useState('');
   const [isPlaying, setIsPlaying] = useState(true);
   const [showAnnotations, setShowAnnotations] = useState(true);
-  const [showLabels] = useState(true);
-  const [showConfidence] = useState(true);
-  const [showTrackIds] = useState(true);
+  const [showLabels, setShowLabels] = useState(true);
+  const [showConfidence, setShowConfidence] = useState(true);
+  const [showTrackIds, setShowTrackIds] = useState(true);
   const [showSkeleton] = useState(false);
   const [showKeypoints] = useState(false);
   const [debugMode, setDebugMode] = useState(false);
 
-  // Detection & tracker controls initialized from validated public config
-  const [confidenceThreshold, setConfidenceThreshold] = useState<number>(publicConfig.confidence);
-  const [iouThreshold, setIouThreshold] = useState<number>(publicConfig.iouThreshold);
   const [selectedClasses] = useState<string[]>(['Person']);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -167,7 +217,7 @@ export default function CameraStream({
   const [sourceDimensions, setSourceDimensions] = useState({ width: 0, height: 0 });
   const [renderedDimensions, setRenderedDimensions] = useState({ width: 906, height: 509 });
 
-  // Activity events log
+  // Local activity events preview
   const [events, setEvents] = useState<ActivityEvent[]>([]);
 
   // Register RTSP camera modal state
@@ -176,6 +226,22 @@ export default function CameraStream({
   const [newCamRtsp, setNewCamRtsp] = useState('');
   const [newCamLocation, setNewCamLocation] = useState('');
   const [rtspFormError, setRtspFormError] = useState<string | null>(null);
+
+  // Stream-aware CV frame state with monotonic frame_id rejection and stale-frame expiry
+  const {
+    cvFrame,
+    detections,
+    poses,
+    personCount,
+    trackedPersonCount,
+    isStale,
+    droppedFrameCount,
+    receiveFrame,
+    resetFrame,
+  } = useCVFrame({
+    activeStreamId: selectedCam.id,
+    staleAfterMs: 5000,
+  });
 
   // Single source of truth for local browser hardware camera
   const {
@@ -199,46 +265,120 @@ export default function CameraStream({
   const inFlightRef = useRef<boolean>(false);
   const lastFrameTimestampRef = useRef<number>(0);
 
-  // Track rendered container dimensions for overlay scaling
+  const formattedLastFrameTime =
+    cvFrame.timestamp > 0
+      ? new Date(cvFrame.timestamp).toLocaleTimeString([], {
+          hour12: false,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        })
+      : null;
+
+  // Sync camera list upstream for Fleet Grid & Overview
+  useEffect(() => {
+    onCamerasChange?.(cameras);
+  }, [cameras, onCamerasChange]);
+
+  // Publish webcam state upstream for Fleet Grid
+  useEffect(() => {
+    const res =
+      cameraStatus === 'connected' && cameraDimensions
+        ? `${cameraDimensions.width} × ${cameraDimensions.height}`
+        : null;
+    onWebcamStateChange?.({
+      status: cameraStatus,
+      resolution: res,
+      liveFps,
+      lastFrameTime: formattedLastFrameTime,
+    });
+  }, [
+    cameraStatus,
+    cameraDimensions,
+    liveFps,
+    formattedLastFrameTime,
+    onWebcamStateChange,
+  ]);
+
+  // Switch source: release hardware tracks, clear stale detections & errors
+  const handleSelectCamera = useCallback(
+    (cam: CameraData) => {
+      if (
+        selectedCam.source_type === 'hardware_webcam' &&
+        cam.source_type !== 'hardware_webcam'
+      ) {
+        stopCamera();
+      }
+      resetFrame(cam.id);
+      cvEngine.resetTracker(cam.id);
+      prevPersonCountRef.current = 0;
+      lastFrameTimestampRef.current = 0;
+      setLiveFps(null);
+      setLiveLatency(0);
+      setHasValidInference(false);
+      setCvError(null);
+      setSelectedCam(cam);
+      onSelectCameraId?.(cam.id);
+    },
+    [selectedCam.source_type, stopCamera, resetFrame, onSelectCameraId]
+  );
+
+  // Allow Fleet Grid / Overview to switch selected camera cleanly
+  useEffect(() => {
+    if (!selectedCameraId || selectedCameraId === selectedCam.id) return;
+    const match = cameras.find((c) => c.id === selectedCameraId);
+    if (match) {
+      handleSelectCamera(match);
+    }
+  }, [selectedCameraId, selectedCam.id, cameras, handleSelectCamera]);
+
+  // Track rendered container dimensions for overlay scaling (ignore hidden 0x0 tab switches)
   useEffect(() => {
     if (!videoStageRef.current) return;
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        setRenderedDimensions({
-          width: Math.round(entry.contentRect.width),
-          height: Math.round(entry.contentRect.height),
-        });
+        const w = Math.round(entry.contentRect.width);
+        const h = Math.round(entry.contentRect.height);
+        if (w > 0 && h > 0) {
+          setRenderedDimensions({ width: w, height: h });
+        }
       }
     });
     observer.observe(videoStageRef.current);
     return () => observer.disconnect();
   }, []);
 
-  const runApiHealthCheck = useCallback(async (signal?: AbortSignal) => {
-    setIsCheckingApi(true);
-    try {
-      const healthUrl = resolveHealthUrl(publicConfig.apiUrl);
-      const res = await checkBackendHealth(healthUrl, { timeoutMs: 8000, signal });
-      if (!signal?.aborted) {
-        setApiHealth(res);
+  const runApiHealthCheck = useCallback(
+    async (signal?: AbortSignal) => {
+      setIsCheckingApi(true);
+      onApiHealthChange?.(apiHealth, true);
+      try {
+        const healthUrl = resolveHealthUrl(publicConfig.apiUrl);
+        const res = await checkBackendHealth(healthUrl, { timeoutMs: 8000, signal });
+        if (!signal?.aborted) {
+          setApiHealth(res);
+          onApiHealthChange?.(res, false);
+        }
+      } finally {
+        if (!signal?.aborted) {
+          setIsCheckingApi(false);
+        }
       }
-    } finally {
-      if (!signal?.aborted) {
-        setIsCheckingApi(false);
-      }
-    }
-  }, []);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [onApiHealthChange]
+  );
 
-  // Check real API health endpoint on mount (non-blocking)
+  // Check real API health endpoint on mount and on Settings/Edge Engine re-check trigger
   useEffect(() => {
     const controller = new AbortController();
     runApiHealthCheck(controller.signal);
     return () => controller.abort();
-  }, [runApiHealthCheck]);
+  }, [runApiHealthCheck, apiHealthCheckTrigger]);
 
   const handleRetryEngine = useCallback(() => {
     cvEngine.resetModel();
-    resetFrame();
+    resetFrame(selectedCam.id);
     prevPersonCountRef.current = 0;
     lastFrameTimestampRef.current = 0;
     setLiveFps(null);
@@ -247,29 +387,14 @@ export default function CameraStream({
     setIsModelReady(false);
     setCvError(null);
     setEngineRetryNonce((n) => n + 1);
-  }, [resetFrame]);
+  }, [resetFrame, selectedCam.id]);
 
-  // Switch source: release hardware tracks, clear stale detections & errors
-  const handleSelectCamera = (cam: CameraData) => {
-    if (selectedCam.source_type === 'hardware_webcam' && cam.source_type !== 'hardware_webcam') {
-      stopCamera();
-    }
-    resetFrame();
-    cvEngine.resetTracker();
-    prevPersonCountRef.current = 0;
-    lastFrameTimestampRef.current = 0;
-    setLiveFps(null);
-    setLiveLatency(0);
-    setHasValidInference(false);
-    setCvError(null);
-    setSelectedCam(cam);
-    if (onSelectCameraId) onSelectCameraId(cam.id);
-  };
-
-  // Sync client greedy IoU tracker match threshold
+  // Allow Edge Engine screen to trigger CV engine retry cleanly
   useEffect(() => {
-    cvEngine.setMatchThreshold(iouThreshold);
-  }, [iouThreshold]);
+    if (engineRetryTrigger > 0) {
+      handleRetryEngine();
+    }
+  }, [engineRetryTrigger, handleRetryEngine]);
 
   // Sync actual hardware webcam dimensions when connected
   useEffect(() => {
@@ -277,7 +402,7 @@ export default function CameraStream({
       if (cameraStatus === 'connected' && cameraDimensions) {
         setSourceDimensions(cameraDimensions);
       } else {
-        resetFrame();
+        resetFrame(selectedCam.id);
         prevPersonCountRef.current = 0;
         setLiveFps(null);
         setLiveLatency(0);
@@ -285,9 +410,9 @@ export default function CameraStream({
         setSourceDimensions({ width: 0, height: 0 });
       }
     }
-  }, [selectedCam.source_type, cameraStatus, cameraDimensions, resetFrame]);
+  }, [selectedCam.id, selectedCam.source_type, cameraStatus, cameraDimensions, resetFrame]);
 
-  // Compute explicit CV engine status (keeping camera errors distinct from model failures)
+  // Compute explicit CV engine status (local CV never marked unavailable solely because remote API is offline)
   const engineStatus: CVEngineStatus = (() => {
     if (cvError) {
       return cvError.includes('MODEL_UNAVAILABLE')
@@ -309,7 +434,7 @@ export default function CameraStream({
     return 'INITIALIZING';
   })();
 
-  // Publish truthful metrics to header (only count actually connected hardware cameras)
+  // Publish truthful metrics to header & overview
   useEffect(() => {
     if (!onMetricsUpdate) return;
     const connectedCount = cameras.filter((c) => {
@@ -337,6 +462,40 @@ export default function CameraStream({
     onMetricsUpdate,
   ]);
 
+  // Publish live engine diagnostics snapshot for the Edge Engine page
+  useEffect(() => {
+    onEngineSnapshot?.({
+      cvFrame,
+      droppedFrameCount,
+      isStale,
+      isModelReady,
+      isModelInitializing,
+      cvError,
+      engineStatus,
+      engineLabel: cvEngine.getEngineName(),
+      liveFps,
+      liveLatencyMs: hasValidInference ? liveLatency : 0,
+      activeCameraName: selectedCam.name,
+      activeSourceType: selectedCam.source_type,
+      cameraStatus,
+    });
+  }, [
+    cvFrame,
+    droppedFrameCount,
+    isStale,
+    isModelReady,
+    isModelInitializing,
+    cvError,
+    engineStatus,
+    liveFps,
+    liveLatency,
+    hasValidInference,
+    selectedCam.name,
+    selectedCam.source_type,
+    cameraStatus,
+    onEngineSnapshot,
+  ]);
+
   // Recording timer
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | null = null;
@@ -352,7 +511,7 @@ export default function CameraStream({
     };
   }, [isRecording]);
 
-  // Real-time Computer Vision Inference Loop (strict concurrency limit, honest error propagation)
+  // Real-time Computer Vision Inference Loop (strict concurrency limit, stream-aware contract)
   useEffect(() => {
     const isWebcam = selectedCam.source_type === 'hardware_webcam';
     const isDemo = selectedCam.source_type === 'demo_image';
@@ -363,7 +522,7 @@ export default function CameraStream({
       isRtspPending ||
       (isWebcam && cameraStatus !== 'connected')
     ) {
-      resetFrame();
+      resetFrame(selectedCam.id);
       prevPersonCountRef.current = 0;
       setLiveFps(null);
       setLiveLatency(0);
@@ -378,7 +537,6 @@ export default function CameraStream({
     const tick = async () => {
       if (!active) return;
 
-      // Never run a second inference while a previous frame is still processing
       if (inFlightRef.current) {
         timerId = setTimeout(tick, 80);
         return;
@@ -388,136 +546,153 @@ export default function CameraStream({
       const currentFrameId = ++frameIdCounter.current;
 
       try {
-        if (isWebcam) {
-          const video = webcamVideoRef.current;
-          if (!video || video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) {
+        const sourceElement = isWebcam ? webcamVideoRef.current : feedImgRef.current;
+        if (!sourceElement) {
+          if (active) timerId = setTimeout(tick, 150);
+          return;
+        }
+
+        let srcW = 0;
+        let srcH = 0;
+        if (isWebcam && sourceElement instanceof HTMLVideoElement) {
+          if (
+            sourceElement.readyState < 2 ||
+            sourceElement.videoWidth <= 0 ||
+            sourceElement.videoHeight <= 0
+          ) {
             if (active) timerId = setTimeout(tick, 120);
             return;
           }
-
-          inFlightRef.current = true;
-          if (!cvEngine.isReady()) setIsModelInitializing(true);
-          const srcW = video.videoWidth;
-          const srcH = video.videoHeight;
-
-          const { detections: realDetections, poses: realPoses } = await cvEngine.detectFrame(
-            video,
-            srcW,
-            srcH,
-            confidenceThreshold,
-            selectedClasses
-          );
-
-          if (!active) return;
-
-          consecutiveInferenceErrors = 0;
-          setIsModelInitializing(false);
-          setIsModelReady(cvEngine.isReady());
-          const t1 = performance.now();
-          const inferenceTime = Math.round((t1 - t0) * 10) / 10;
-          const realPersonCount = realDetections.filter(
-            (d) => d.class_name.toLowerCase() === 'person'
-          ).length;
-          const realTrackedCount = new Set(
-            realDetections.filter((d) => d.track_id != null).map((d) => d.track_id)
-          ).size;
-
-          setCvError(null);
-          setHasValidInference(true);
-          receiveFrame({
-            frame_id: currentFrameId,
-            timestamp: Date.now(),
-            frame_width: srcW,
-            frame_height: srcH,
-            detections: realDetections,
-            poses: realPoses,
-            faces: [],
-            person_count: realPersonCount,
-            tracked_person_count: realTrackedCount,
-            inference_ms: inferenceTime,
-          });
-
-          if (lastFrameTimestampRef.current > 0) {
-            const deltaSec = (t1 - lastFrameTimestampRef.current) / 1000;
-            if (deltaSec > 0) {
-              setLiveFps(Math.round((1 / deltaSec) * 10) / 10);
-            }
-          }
-          lastFrameTimestampRef.current = t1;
-          setLiveLatency(inferenceTime);
-
-          if (realPersonCount > 0 && prevPersonCountRef.current === 0) {
-            setEvents((prev) => [
-              {
-                id: String(Date.now()),
-                cameraName: selectedCam.name,
-                className: realDetections[0]?.class_name || 'Person',
-                confidence: realDetections[0]?.confidence ?? 0,
-                trackId: realDetections[0]?.track_id ?? 1,
-                timestamp: new Date().toLocaleTimeString(),
-              },
-              ...prev.slice(0, 9),
-            ]);
-          }
-          prevPersonCountRef.current = realPersonCount;
-        } else if (isDemo) {
-          const img = feedImgRef.current;
-          if (!img || !img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+          srcW = sourceElement.videoWidth;
+          srcH = sourceElement.videoHeight;
+        } else if (isDemo && sourceElement instanceof HTMLImageElement) {
+          if (
+            !sourceElement.complete ||
+            sourceElement.naturalWidth <= 0 ||
+            sourceElement.naturalHeight <= 0
+          ) {
             if (active) timerId = setTimeout(tick, 200);
             return;
           }
-
-          inFlightRef.current = true;
-          if (!cvEngine.isReady()) setIsModelInitializing(true);
-          const srcW = img.naturalWidth;
-          const srcH = img.naturalHeight;
-
-          const { detections: realDetections, poses: realPoses } = await cvEngine.detectFrame(
-            img,
-            srcW,
-            srcH,
-            confidenceThreshold,
-            selectedClasses
-          );
-
-          if (!active) return;
-
-          consecutiveInferenceErrors = 0;
-          setIsModelInitializing(false);
-          setIsModelReady(cvEngine.isReady());
-          const t1 = performance.now();
-          const inferenceTime = Math.round((t1 - t0) * 10) / 10;
-          const realPersonCount = realDetections.filter(
-            (d) => d.class_name.toLowerCase() === 'person'
-          ).length;
-          const realTrackedCount = new Set(
-            realDetections.filter((d) => d.track_id != null).map((d) => d.track_id)
-          ).size;
-
-          setCvError(null);
-          setHasValidInference(true);
-          receiveFrame({
-            frame_id: currentFrameId,
-            timestamp: Date.now(),
-            frame_width: srcW,
-            frame_height: srcH,
-            detections: realDetections,
-            poses: realPoses,
-            faces: [],
-            person_count: realPersonCount,
-            tracked_person_count: realTrackedCount,
-            inference_ms: inferenceTime,
-          });
-
-          setLiveFps(null);
-          setLiveLatency(inferenceTime);
-          prevPersonCountRef.current = realPersonCount;
+          srcW = sourceElement.naturalWidth;
+          srcH = sourceElement.naturalHeight;
+        } else {
+          return;
         }
+
+        inFlightRef.current = true;
+        if (!cvEngine.isReady()) setIsModelInitializing(true);
+
+        const {
+          detections: realDetections,
+          poses: realPoses,
+          model,
+          device,
+        } = await cvEngine.detectFrame(
+          sourceElement,
+          srcW,
+          srcH,
+          confidenceThreshold,
+          selectedClasses,
+          selectedCam.id
+        );
+
+        if (!active) return;
+
+        consecutiveInferenceErrors = 0;
+        setIsModelInitializing(false);
+        setIsModelReady(cvEngine.isReady());
+
+        const t1 = performance.now();
+        const inferenceTime = Math.round((t1 - t0) * 10) / 10;
+        const realPersonCount = realDetections.filter(
+          (d) => d.class_name.toLowerCase() === 'person'
+        ).length;
+        const realTrackedCount = new Set(
+          realDetections
+            .filter(
+              (d) => d.class_name.toLowerCase() === 'person' && d.track_id != null
+            )
+            .map((d) => d.track_id)
+        ).size;
+
+        setCvError(null);
+        setHasValidInference(true);
+
+        const nowMs = Date.now();
+        const accepted = receiveFrame({
+          stream_id: selectedCam.id,
+          frame_id: currentFrameId,
+          timestamp: nowMs,
+          frame_width: srcW,
+          frame_height: srcH,
+          detections: realDetections,
+          poses: realPoses,
+          faces: [],
+          person_count: realPersonCount,
+          tracked_person_count: realTrackedCount,
+          inference_ms: inferenceTime,
+          model,
+          device,
+        });
+
+        let measuredFps: number | null = null;
+        if (isWebcam) {
+          if (lastFrameTimestampRef.current > 0) {
+            const deltaSec = (t1 - lastFrameTimestampRef.current) / 1000;
+            if (deltaSec > 0) {
+              measuredFps = Math.round((1 / deltaSec) * 10) / 10;
+              setLiveFps(measuredFps);
+            }
+          }
+          lastFrameTimestampRef.current = t1;
+        } else {
+          setLiveFps(null);
+        }
+
+        setLiveLatency(inferenceTime);
+
+        if (accepted) {
+          onTelemetrySample?.(
+            {
+              id: currentFrameId,
+              timeLabel: new Date(nowMs).toLocaleTimeString([], {
+                hour12: false,
+                minute: '2-digit',
+                second: '2-digit',
+              }),
+              latencyMs: inferenceTime,
+              fps: measuredFps,
+              personCount: realPersonCount,
+              trackedCount: realTrackedCount,
+              streamId: selectedCam.id,
+            },
+            selectedCam.name
+          );
+        }
+
+        if (realPersonCount > 0 && prevPersonCountRef.current === 0) {
+          const primaryPerson =
+            realDetections.find((d) => d.class_name.toLowerCase() === 'person') ??
+            realDetections[0];
+          const newEvent: ActivityEvent = {
+            id: `${selectedCam.id}-${currentFrameId}-${nowMs}`,
+            cameraName: selectedCam.name,
+            className: primaryPerson?.class_name || 'Person',
+            confidence: primaryPerson?.confidence ?? 0,
+            trackId: primaryPerson?.track_id ?? 1,
+            timestamp: new Date(nowMs).toLocaleTimeString(),
+            recordedAtMs: nowMs,
+          };
+          setEvents((prev) => [newEvent, ...prev.slice(0, 14)]);
+          onEventLogged?.(newEvent);
+        }
+        prevPersonCountRef.current = realPersonCount;
       } catch (err: unknown) {
         if (!active) return;
         setIsModelInitializing(false);
         setIsModelReady(cvEngine.isReady());
-        resetFrame();
+        resetFrame(selectedCam.id);
         prevPersonCountRef.current = 0;
         setLiveFps(null);
         setLiveLatency(0);
@@ -526,8 +701,6 @@ export default function CameraStream({
           err instanceof Error ? err.message : 'CV inference unavailable';
         setCvError(errMessage);
 
-        // Halt automatic retries when the model or JS chunk is unavailable so the browser
-        // never spams failed chunk imports in a tight loop; user can retry explicitly.
         const isModelUnavailable =
           errMessage.includes('MODEL_UNAVAILABLE') || !cvEngine.isReady();
         consecutiveInferenceErrors += 1;
@@ -566,9 +739,11 @@ export default function CameraStream({
     receiveFrame,
     resetFrame,
     webcamVideoRef,
+    onEventLogged,
+    onTelemetrySample,
   ]);
 
-  // Snapshot handler (only captures from a verified ready video or image frame)
+  // Snapshot handler (captures from verified ready video or demo image frame)
   const handleSnapshot = () => {
     try {
       const source =
@@ -614,7 +789,10 @@ export default function CameraStream({
       return;
     }
 
-    if (!trimmedRtsp || (!trimmedRtsp.startsWith('rtsp://') && !trimmedRtsp.startsWith('rtsps://'))) {
+    if (
+      !trimmedRtsp ||
+      (!trimmedRtsp.startsWith('rtsp://') && !trimmedRtsp.startsWith('rtsps://'))
+    ) {
       setRtspFormError('Enter a valid RTSP endpoint starting with rtsp:// or rtsps://.');
       return;
     }
@@ -659,155 +837,305 @@ export default function CameraStream({
     !cvError &&
     ((isSelectedWebcam && cameraStatus === 'connected') || isSelectedDemo);
 
+  const connectedSourcesCount = cameras.filter((c) => {
+    if (c.source_type === 'hardware_webcam') return cameraStatus === 'connected';
+    return c.device_status === 'connected';
+  }).length;
+  const realHardwareCount = cameras.filter((c) => c.source_type !== 'demo_image').length;
+
+  const inferenceStatusReadable =
+    engineStatus === 'READY'
+      ? 'Ready'
+      : engineStatus === 'INITIALIZING'
+      ? 'Loading'
+      : engineStatus === 'CAMERA_BLOCKED'
+      ? 'Standby'
+      : engineStatus === 'INFERENCE_ERROR'
+      ? 'Error'
+      : 'Unavailable';
+
+  const inferenceStatusColor =
+    engineStatus === 'READY'
+      ? 'text-[#24633C]'
+      : engineStatus === 'INITIALIZING'
+      ? 'text-[#705500]'
+      : engineStatus === 'CAMERA_BLOCKED'
+      ? 'text-[#191B18]'
+      : 'text-[#9B2242]';
+
   return (
     <div className="space-y-6 font-sans">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#D9DCD5]">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#1B1D1A]">
+      {/* Editorial Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="text-xs font-semibold text-[#858A81] tracking-[0.04em]">
+            Monitoring / Video Intelligence
+          </div>
+          <h1 className="text-[30px] sm:text-[38px] font-extrabold tracking-[-0.03em] text-[#191B18] leading-[1.08]">
             Live Cameras
           </h1>
-          <p className="text-sm text-[#555B55] mt-0.5">
-            Real-time browser object detection (COCO-SSD) with user-controlled camera permissions and honest stream status.
+          <p className="text-sm text-[#555B53] max-w-2xl leading-relaxed">
+            Inspect live browser camera streams and local static test media with real-time
+            COCO-SSD detection and zero-ghost frame state.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => {
               setRtspFormError(null);
               setIsAddModalOpen(true);
             }}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#E7B900] hover:bg-[#D4A800] text-[#111310] font-semibold text-xs transition-colors shadow-xs cursor-pointer"
+            className="sf-button sf-button--primary"
           >
             <Plus size={15} />
-            <span>Add RTSP Endpoint</span>
+            <span>Add camera source</span>
           </button>
         </div>
       </div>
 
-      {/* Main Workspace Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Camera Sources Selector */}
-        <div className="lg:col-span-4 space-y-3">
-          <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#747A73]" />
-            <input
-              type="text"
-              placeholder="Search cameras or sources..."
-              value={cameraSearch}
-              onChange={(e) => setCameraSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 rounded-lg bg-white border border-[#D9DCD5] text-xs text-[#1B1D1A] placeholder-[#747A73] focus:border-[#E7B900] focus:ring-1 focus:ring-[#E7B900] transition-colors"
-            />
+      {/* Operational Summary Strip (Single-Elevation Architectural Grid) */}
+      <section
+        aria-label="Operational summary"
+        className="sf-panel grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x-0 sm:divide-x divide-[#EAECE5] overflow-hidden"
+      >
+        <div className="p-4 sm:p-5 space-y-1.5">
+          <div className="text-xs font-medium text-[#555B53]">Connected sources</div>
+          <div className="sf-kpi-lg text-[30px] sm:text-[34px] text-[#191B18]">
+            {connectedSourcesCount}/{realHardwareCount}
           </div>
-
-          <div className="space-y-2 max-h-[580px] overflow-y-auto pr-1 custom-scroll">
-            {filteredCameras.map((cam) => {
-              const isSelected = selectedCam.id === cam.id;
-              const isWebcamCard = cam.source_type === 'hardware_webcam';
-              const isDemoCard = cam.source_type === 'demo_image';
-              const isRtspCard = cam.source_type === 'rtsp_pending';
-
-              let statusLabel = 'Awaiting Config';
-              let statusClass = 'bg-[#F2F3EF] text-[#555B55]';
-
-              if (isWebcamCard) {
-                if (cameraStatus === 'connected') {
-                  statusLabel = 'Hardware Connected';
-                  statusClass = 'bg-[#EEF8F0] text-[#3F8F5B]';
-                } else if (cameraStatus === 'requesting') {
-                  statusLabel = 'Requesting Access';
-                  statusClass = 'bg-[#FFF9E8] text-[#B08A00]';
-                } else if (cameraStatus === 'denied') {
-                  statusLabel = 'Permission Denied';
-                  statusClass = 'bg-[#FFF0F3] text-[#D96B83]';
-                } else if (cameraStatus === 'unavailable' || cameraStatus === 'error') {
-                  statusLabel = 'Unavailable';
-                  statusClass = 'bg-[#FFF0F3] text-[#D96B83]';
-                } else {
-                  statusLabel = 'Disconnected';
-                  statusClass = 'bg-[#F2F3EF] text-[#555B55]';
-                }
-              } else if (isDemoCard) {
-                statusLabel = 'Demo Image';
-                statusClass = 'bg-[#EEF4FB] text-[#4D78A8]';
-              } else if (isRtspCard) {
-                statusLabel = 'RTSP Pending';
-                statusClass = 'bg-[#FFF9E8] text-[#9A7400]';
-              }
-
-              const cardResolution =
-                isWebcamCard && cameraStatus === 'connected' && cameraDimensions
-                  ? `${cameraDimensions.width}x${cameraDimensions.height}`
-                  : cam.resolution;
-
-              return (
-                <div
-                  key={cam.id}
-                  onClick={() => handleSelectCamera(cam)}
-                  className={`p-3.5 rounded-lg border transition-all cursor-pointer select-none bg-white ${
-                    isSelected
-                      ? 'border-[#E7B900] bg-[#FFF9E8] shadow-[0_2px_8px_rgba(231,185,0,0.12)]'
-                      : 'border-[#D9DCD5] hover:border-[#C4C9C1] hover:bg-[#F7F7F3]'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-semibold text-sm text-[#1B1D1A] truncate">
-                        {cam.name}
-                      </div>
-                      <div className="text-xs text-[#747A73] mt-0.5 truncate">
-                        {cam.location}
-                      </div>
-                    </div>
-
-                    <span
-                      className={`text-[11px] font-semibold px-2 py-0.5 rounded shrink-0 ${statusClass}`}
-                    >
-                      {statusLabel}
-                    </span>
-                  </div>
-
-                  <div className="mt-2.5 pt-2 border-t border-[#D9DCD5]/60 flex items-center justify-between text-[11px] text-[#555B55]">
-                    <span className="font-mono">{cardResolution}</span>
-                    <span>
-                      {isWebcamCard && cameraStatus === 'connected'
-                        ? liveFps !== null
-                          ? `${liveFps} FPS`
-                          : 'FPS: --'
-                        : isDemoCard
-                        ? 'DEMO (Static)'
-                        : 'No stream'}
-                    </span>
-                    <span className="font-medium text-[#3F8F5B]">
-                      {isSelected && isInferenceActive && hasValidInference
-                        ? `${trackedPersonCount} ${trackedPersonCount === 1 ? 'track' : 'tracks'}`
-                        : '--'}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="text-[11px] text-[#858A81]">
+            {connectedSourcesCount > 0 ? 'Hardware camera streaming' : 'Hardware on standby'}
           </div>
         </div>
 
-        {/* Right Column: Live Viewport + Controls + Diagnostics */}
-        <div className="lg:col-span-8 space-y-4">
-          {/* CV Model / Inference Error Banner (Never disguised as 0 detections) */}
+        <div className="p-4 sm:p-5 space-y-1.5">
+          <div className="text-xs font-medium text-[#555B53]">Active streams</div>
+          <div className="sf-kpi-lg text-[30px] sm:text-[34px] text-[#191B18]">
+            {isSelectedWebcam && cameraStatus === 'connected' ? '1' : '0'}
+          </div>
+          <div className="text-[11px] font-mono tabular-nums text-[#858A81]">
+            {isSelectedWebcam && cameraStatus === 'connected' && cameraDimensions
+              ? `${cameraDimensions.width} × ${cameraDimensions.height}`
+              : isSelectedDemo
+              ? 'Static demo selected'
+              : 'No live video active'}
+          </div>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-1.5">
+          <div className="text-xs font-medium text-[#555B53]">Current visible tracks</div>
+          <div className="sf-kpi-lg text-[30px] sm:text-[34px] text-[#191B18]">
+            {hasValidInference ? trackedPersonCount : '--'}
+          </div>
+          <div className="text-[11px] text-[#858A81]">
+            {hasValidInference
+              ? `${personCount} ${personCount === 1 ? 'person' : 'people'} in latest frame`
+              : 'Cleared when idle'}
+          </div>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-1.5">
+          <div className="text-xs font-medium text-[#555B53]">Inference status</div>
+          <div className={`sf-kpi-lg text-[26px] sm:text-[30px] ${inferenceStatusColor}`}>
+            {inferenceStatusReadable}
+          </div>
+          <div className="text-[11px] font-mono text-[#858A81] truncate">
+            {cvFrame.device !== 'none'
+              ? `${cvEngine.getEngineName()} · ${cvFrame.device.toUpperCase()}`
+              : `${cvEngine.getEngineName()} · Local`}
+          </div>
+        </div>
+      </section>
+
+      {/* Main Asymmetric Live Cameras Workspace */}
+      <div className="live-workspace">
+        {/* Left Column: Video Sources Panel */}
+        <aside aria-label="Video sources" className="sf-panel overflow-hidden">
+          <div className="sf-panel__header">
+            <div>
+              <h2 className="text-sm font-bold text-[#191B18]">Video sources</h2>
+              <p className="text-[11px] text-[#858A81] mt-0.5">
+                {cameras.length} configured {cameras.length === 1 ? 'source' : 'sources'}
+              </p>
+            </div>
+            <span className="text-[11px] font-mono tabular-nums text-[#555B53]">
+              {connectedSourcesCount} live
+            </span>
+          </div>
+
+          <div className="p-4 space-y-3">
+            {/* Search Input */}
+            <div className="relative">
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#858A81]"
+              />
+              <input
+                type="text"
+                placeholder="Filter sources..."
+                value={cameraSearch}
+                onChange={(e) => setCameraSearch(e.target.value)}
+                className="w-full min-h-[38px] pl-9 pr-3 py-2 rounded-[10px] bg-[#F5F5F0] border border-[#DFE1D9] text-xs text-[#191B18] placeholder-[#858A81] focus:bg-white focus:border-[#E8B900] transition-colors"
+              />
+            </div>
+
+            {/* Camera Source Cards */}
+            <div className="space-y-2.5 max-h-[560px] overflow-y-auto pr-0.5 custom-scroll">
+              {filteredCameras.map((cam) => {
+                const isSelected = selectedCam.id === cam.id;
+                const isWebcamCard = cam.source_type === 'hardware_webcam';
+                const isDemoCard = cam.source_type === 'demo_image';
+                const isRtspCard = cam.source_type === 'rtsp_pending';
+
+                let statusLabel = 'Standby';
+                let statusColor = 'text-[#555B53]';
+                let isLiveStream = false;
+
+                if (isWebcamCard) {
+                  if (cameraStatus === 'connected') {
+                    statusLabel = 'Connected';
+                    statusColor = 'text-[#24633C]';
+                    isLiveStream = true;
+                  } else if (cameraStatus === 'requesting') {
+                    statusLabel = 'Connecting';
+                    statusColor = 'text-[#705500]';
+                  } else if (cameraStatus === 'denied') {
+                    statusLabel = 'Permission required';
+                    statusColor = 'text-[#9B2242]';
+                  } else if (cameraStatus === 'unavailable' || cameraStatus === 'error') {
+                    statusLabel = 'Error';
+                    statusColor = 'text-[#9B2242]';
+                  } else {
+                    statusLabel = 'Standby';
+                    statusColor = 'text-[#555B53]';
+                  }
+                } else if (isDemoCard) {
+                  statusLabel = 'Static demo';
+                  statusColor = 'text-[#2B527A]';
+                } else if (isRtspCard) {
+                  statusLabel = 'Backend pending';
+                  statusColor = 'text-[#705500]';
+                }
+
+                const cardResolution =
+                  isWebcamCard && cameraStatus === 'connected' && cameraDimensions
+                    ? `${cameraDimensions.width} × ${cameraDimensions.height}`
+                    : cam.resolution;
+
+                const cardTimestamp =
+                  isSelected && formattedLastFrameTime
+                    ? formattedLastFrameTime
+                    : isDemoCard
+                    ? 'Static asset'
+                    : 'No frame yet';
+
+                const cardPersonReadout =
+                  isSelected && isInferenceActive && hasValidInference
+                    ? `${personCount} ${personCount === 1 ? 'person' : 'people'}`
+                    : '--';
+
+                return (
+                  <button
+                    key={cam.id}
+                    type="button"
+                    onClick={() => handleSelectCamera(cam)}
+                    className={`w-full text-left p-3.5 rounded-[12px] border transition-all duration-150 cursor-pointer select-none ${
+                      isSelected
+                        ? 'border-[#E8B900] bg-[#FFF4C7]/45 shadow-xs'
+                        : 'border-[#DFE1D9] bg-white hover:border-[#C8CCC1] hover:bg-[#F5F5F0]/70'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[13px] text-[#191B18] truncate">
+                          {cam.name}
+                        </div>
+                        <div className="text-[11px] text-[#555B53] mt-0.5 truncate">
+                          {cam.location}
+                        </div>
+                      </div>
+
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-[11px] font-semibold shrink-0 whitespace-nowrap ${statusColor}`}
+                      >
+                        {isLiveStream && (
+                          <span
+                            aria-hidden="true"
+                            className="w-1.5 h-1.5 rounded-full bg-[#42845A]"
+                          />
+                        )}
+                        {statusLabel}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 pt-2.5 border-t border-[#DFE1D9]/65 grid grid-cols-3 gap-2 text-[11px]">
+                      <div className="min-w-0">
+                        <div className="text-[10px] text-[#858A81]">Resolution</div>
+                        <div className="font-mono tabular-nums text-[#191B18] truncate mt-0.5">
+                          {cardResolution}
+                        </div>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[10px] text-[#858A81]">Last frame</div>
+                        <div className="font-mono tabular-nums text-[#555B53] truncate mt-0.5">
+                          {cardTimestamp}
+                        </div>
+                      </div>
+                      <div className="min-w-0 text-right">
+                        <div className="text-[10px] text-[#858A81]">Visible</div>
+                        <div className="font-mono tabular-nums font-semibold text-[#24633C] truncate mt-0.5">
+                          {cardPersonReadout}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+
+              {filteredCameras.length === 0 && (
+                <div className="py-8 text-center text-xs text-[#858A81]">
+                  No video sources match &ldquo;{cameraSearch}&rdquo;.
+                </div>
+              )}
+            </div>
+
+            <div className="pt-2 border-t border-[#EAECE5]">
+              <button
+                type="button"
+                onClick={() => {
+                  setRtspFormError(null);
+                  setIsAddModalOpen(true);
+                }}
+                className="w-full sf-button sf-button--ghost justify-start px-2.5 text-xs text-[#555B53] hover:text-[#191B18]"
+              >
+                <Plus size={14} />
+                <span>Add RTSP camera source</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* Right Column: Viewport + Action Bar + Structured Two-Panel Inspection */}
+        <div className="space-y-5 min-w-0">
+          {/* CV Model / Inference Error Banner */}
           {cvError && (
             <div
               role="alert"
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#FFF0F3] border border-[#D96B83]/45 text-xs text-[#8A1F38]"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-[14px] bg-[#FBECEF] border border-[#CE7186]/50 text-xs text-[#7D1A35]"
             >
               <div className="flex items-start gap-2.5 min-w-0">
-                <AlertTriangle size={16} className="shrink-0 mt-0.5 text-[#D96B83]" />
+                <AlertTriangle size={16} className="shrink-0 mt-0.5 text-[#CE7186]" />
                 <div className="space-y-0.5 min-w-0">
-                  <div className="font-semibold">Computer Vision Inference Unavailable</div>
+                  <div className="font-semibold text-[#191B18]">
+                    Computer vision inference unavailable
+                  </div>
                   <p className="text-[11px] leading-relaxed break-words">{cvError}</p>
                   {isSelectedWebcam && cameraStatus === 'connected' && (
-                    <p className="text-[11px] text-[#6B2133]/90">
-                      Live camera preview remains active. Retry engine initialization when ready.
+                    <p className="text-[11px] text-[#7D1A35]/85">
+                      Live camera preview remains active. Retry engine initialization when
+                      ready.
                     </p>
                   )}
                 </div>
@@ -815,20 +1143,22 @@ export default function CameraStream({
               <button
                 type="button"
                 onClick={handleRetryEngine}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#9F1239] hover:bg-[#881337] text-white font-semibold text-xs shrink-0 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-[10px] bg-[#9B2242] hover:bg-[#7F1B36] text-white font-semibold text-xs shrink-0 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw size={13} />
-                <span>Retry CV Engine</span>
+                <span>Retry CV engine</span>
               </button>
             </div>
           )}
 
-          {/* Main 16:9 Live Video Stage */}
+          {/* Main 16:9 Studio Camera Viewport */}
           <div
             ref={videoStageRef}
-            className={`relative w-full rounded-xl overflow-hidden bg-[#181818] border border-[#C4C9C1] shadow-[0_4px_16px_rgba(0,0,0,0.06)] ${
-              isFullScreen ? 'fixed inset-0 z-50 rounded-none' : 'aspect-video'
-            }`}
+            className={
+              isFullScreen
+                ? 'fixed inset-0 z-50 bg-[#171A17] overflow-hidden'
+                : 'camera-viewport'
+            }
           >
             {isSelectedWebcam ? (
               <CameraPermissionView
@@ -851,9 +1181,7 @@ export default function CameraStream({
               <img
                 ref={feedImgRef}
                 src={selectedCam.feed_url}
-                alt={selectedCam.name}
-                crossOrigin="anonymous"
-                referrerPolicy="no-referrer"
+                alt="Static warehouse demo scene for local COCO-SSD person detection"
                 onLoad={(e) => {
                   const target = e.currentTarget;
                   if (target.naturalWidth && target.naturalHeight) {
@@ -863,18 +1191,25 @@ export default function CameraStream({
                     });
                   }
                 }}
-                className="absolute inset-0 w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-contain bg-[#171A17]"
               />
             ) : (
-              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-[#181818] text-white gap-3">
-                <div className="w-11 h-11 rounded-full bg-[#E7B900]/15 border border-[#E7B900]/40 flex items-center justify-center text-[#E7B900]">
+              <div className="absolute inset-0 z-20 camera-standby-grid flex flex-col items-center justify-center p-6 text-center text-white gap-3.5">
+                <div className="w-12 h-12 rounded-full bg-[#E8B900]/15 border border-[#E8B900]/40 flex items-center justify-center text-[#E8B900]">
                   <Radio size={20} />
                 </div>
-                <h2 className="text-sm font-semibold">
-                  RTSP Stream Pending Backend Ingestion
-                </h2>
+                <div className="space-y-1">
+                  <div className="text-[11px] font-semibold tracking-[0.06em] text-[#E8B900]">
+                    Backend ingestion required
+                  </div>
+                  <h2 className="text-base font-bold text-white">
+                    RTSP stream pending server gateway
+                  </h2>
+                </div>
                 <p className="text-xs text-white/75 max-w-md leading-relaxed">
-                  Endpoint <span className="font-mono text-[#E7B900]">{selectedCam.rtsp_url}</span> is configured but not connected. Web browsers cannot ingest RTSP streams directly; connect the SIGHTFORGE FastAPI/AI Engine RTSP gateway to stream this feed.
+                  Endpoint <span className="font-mono text-[#F5CC2E]">{selectedCam.rtsp_url}</span>{' '}
+                  is registered in standby. Browsers cannot decode RTSP directly; connect the
+                  optional SIGHTFORGE FastAPI gateway to ingest network cameras.
                 </p>
                 <button
                   type="button"
@@ -882,14 +1217,14 @@ export default function CameraStream({
                     const webcam = cameras.find((c) => c.source_type === 'hardware_webcam');
                     if (webcam) handleSelectCamera(webcam);
                   }}
-                  className="mt-1 min-h-[40px] px-4 py-2 rounded-lg bg-[#E7B900] hover:bg-[#D4A800] text-[#171717] font-semibold text-xs transition-colors cursor-pointer"
+                  className="sf-button sf-button--primary mt-1"
                 >
-                  Switch to Local Hardware Camera
+                  Switch to local camera
                 </button>
               </div>
             )}
 
-            {/* Computer Vision Object Detection Canvas Overlay (never shown on errors or disconnected cameras) */}
+            {/* Computer Vision Object Detection Canvas Overlay */}
             {showAnnotations && isInferenceActive && sourceDimensions.width > 0 && (
               <ObjectDetectionOverlay
                 videoRef={webcamVideoRef}
@@ -897,80 +1232,69 @@ export default function CameraStream({
                 poses={poses}
                 sourceWidth={sourceDimensions.width}
                 sourceHeight={sourceDimensions.height}
-                objectFit={isSelectedDemo ? 'cover' : 'contain'}
+                objectFit="contain"
                 showLabels={showLabels}
                 showConfidence={showConfidence}
                 showTrackIds={showTrackIds}
                 showSkeleton={showSkeleton}
                 showKeypoints={showKeypoints}
-                color={CLASS_COLORS['Person'] || '#3F8F5B'}
+                color={CLASS_COLORS['Person'] || '#42845A'}
                 debugMode={debugMode}
               />
             )}
 
-            {/* Viewport Top Bar (z-30 so always legible above permission backdrop) */}
+            {/* Refined Compact Floating Viewport Top HUD */}
             <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none z-30">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111310]/95 backdrop-blur-xs border border-white/25 text-white text-xs shadow-sm max-w-[85%] truncate">
-                <span
-                  className={`w-2 h-2 rounded-full shrink-0 ${
-                    cvError || (isSelectedWebcam && (cameraStatus === 'denied' || cameraStatus === 'unavailable' || cameraStatus === 'error'))
-                      ? 'bg-[#FDA4AF]'
-                      : isSelectedRtspPending || (isSelectedWebcam && cameraStatus !== 'connected')
-                      ? 'bg-[#F5CC2E]'
-                      : isSelectedDemo
-                      ? 'bg-[#60A5FA]'
-                      : 'bg-[#4ADE80] animate-pulse'
-                  }`}
-                />
+              <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-[10px] bg-[#171A17]/86 backdrop-blur-sm border border-white/14 text-white text-xs max-w-[85%] truncate">
                 <span className="font-semibold text-white truncate">{selectedCam.name}</span>
-                <span className="text-white/40">|</span>
+                <span className="text-white/30">·</span>
+
                 {cvError ? (
-                  <span className="font-mono text-[11px] font-semibold text-[#FFE4E6]">
+                  <span className="font-mono text-[11px] font-semibold text-[#F2A7B7]">
                     {engineStatus}
                   </span>
                 ) : isSelectedRtspPending ? (
-                  <span className="font-mono text-[11px] font-semibold text-[#FDE047]">
-                    RTSP not connected
+                  <span className="font-mono text-[11px] font-semibold text-[#F5CC2E]">
+                    RTSP pending
                   </span>
                 ) : isSelectedWebcam && cameraStatus !== 'connected' ? (
-                  <span className="font-mono text-[11px] font-semibold text-[#FFE4E6]">
+                  <span className="font-mono text-[11px] font-medium text-white/75">
                     {cameraStatus === 'requesting'
-                      ? 'Requesting permission...'
+                      ? 'Requesting access'
                       : cameraStatus === 'denied'
                       ? 'Permission denied'
                       : cameraStatus === 'unavailable'
-                      ? 'Camera unavailable'
+                      ? 'Unavailable'
                       : cameraStatus === 'error'
-                      ? 'Camera error'
-                      : 'Camera disconnected'}
+                      ? 'Error'
+                      : 'Standby'}
                   </span>
                 ) : (
-                  <>
+                  <div className="flex items-center gap-2 font-mono tabular-nums text-[11px]">
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wider ${
-                        isSelectedDemo
-                          ? 'bg-[#1D4ED8]/80 text-white'
-                          : 'bg-[#15803D]/90 text-white'
+                      className={`font-semibold ${
+                        isSelectedDemo ? 'text-[#93C5FD]' : 'text-[#86EFAC]'
                       }`}
                     >
-                      {isSelectedDemo ? 'DEMO' : 'LIVE'}
+                      {isSelectedDemo ? 'STATIC DEMO' : 'LIVE'}
                     </span>
-                    <span className="font-mono text-[11px] text-[#FDE047]">
+                    <span className="text-white/30">·</span>
+                    <span className="text-[#F5CC2E]">
                       {!isModelReady || isModelInitializing
-                        ? 'Model loading...'
+                        ? 'Loading model...'
                         : hasValidInference
                         ? personCount === 0
-                          ? '0 people (No person detected)'
+                          ? '0 people'
                           : `${personCount} ${personCount === 1 ? 'person' : 'people'}`
                         : 'Model ready'}
                     </span>
-                    <span className="text-white/40">|</span>
-                    <span className="font-mono text-[11px] text-white/90">
+                    <span className="hidden sm:inline text-white/30">·</span>
+                    <span className="hidden sm:inline text-white/85">
                       {hasValidInference
                         ? `${trackedPersonCount} ${trackedPersonCount === 1 ? 'track' : 'tracks'}`
-                        : 'Tracks: --'}
+                        : 'Tracks --'}
                     </span>
-                  </>
+                  </div>
                 )}
               </div>
 
@@ -978,104 +1302,93 @@ export default function CameraStream({
                 <button
                   type="button"
                   onClick={() => setIsFullScreen(!isFullScreen)}
-                  className="p-1.5 rounded-lg bg-[#111310]/95 backdrop-blur-xs border border-white/25 text-white hover:bg-black transition-colors cursor-pointer"
-                  title={isFullScreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                  className="p-2 rounded-[10px] bg-[#171A17]/86 backdrop-blur-sm border border-white/14 text-white/90 hover:text-white hover:bg-black/80 transition-colors cursor-pointer"
+                  aria-label={isFullScreen ? 'Exit fullscreen' : 'Enter fullscreen'}
                 >
                   {isFullScreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
                 </button>
               </div>
             </div>
 
-            {/* Viewport Bottom Floating Status (z-30, high contrast, honest placeholders) */}
-            <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none z-30 text-[11px] font-mono text-white">
-              <span className="px-2.5 py-1 rounded-md bg-[#111310]/95 border border-white/25 text-white font-medium">
-                {isSelectedDemo
-                  ? 'DEMO IMAGE'
-                  : isSelectedWebcam && cameraStatus === 'connected' && liveFps !== null
-                  ? `FPS: ${liveFps}`
-                  : 'FPS: --'}
-              </span>
-              <span className="px-2.5 py-1 rounded-md bg-[#111310]/95 border border-white/25 text-white/90">
-                {hasValidInference && liveLatency > 0 ? `${liveLatency} ms` : '-- ms'}
-              </span>
-              {apiHealth && (
-                <button
-                  type="button"
-                  onClick={() => runApiHealthCheck()}
-                  disabled={isCheckingApi}
-                  title={`${apiHealth.message}${
-                    apiHealth.latencyMs !== null ? ` (${apiHealth.latencyMs} ms)` : ''
-                  } — Click to re-check`}
-                  className="pointer-events-auto hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#111310]/95 hover:bg-black border border-white/25 text-white/95 transition-colors cursor-pointer"
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      apiHealth.status === 'online'
-                        ? 'bg-[#4ADE80]'
+            {/* Subtle Bottom-Left Measured Telemetry Bar */}
+            <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none z-30 text-[11px] font-mono tabular-nums text-white/90">
+              <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-[10px] bg-[#171A17]/86 backdrop-blur-sm border border-white/14">
+                <span>
+                  {isSelectedDemo
+                    ? 'DEMO · 1280×720'
+                    : isSelectedWebcam && cameraStatus === 'connected' && liveFps !== null
+                    ? `FPS ${liveFps}`
+                    : 'FPS --'}
+                </span>
+                <span className="text-white/25">|</span>
+                <span>
+                  {hasValidInference && liveLatency > 0 ? `${liveLatency} ms` : '-- ms'}
+                </span>
+                {apiHealth && (
+                  <>
+                    <span className="hidden sm:inline text-white/25">|</span>
+                    <button
+                      type="button"
+                      onClick={() => runApiHealthCheck()}
+                      disabled={isCheckingApi}
+                      title={`${apiHealth.message}${
+                        apiHealth.latencyMs !== null ? ` (${apiHealth.latencyMs} ms)` : ''
+                      } — Click to re-check`}
+                      className="pointer-events-auto hidden sm:inline text-white/80 hover:text-white transition-colors cursor-pointer"
+                    >
+                      {isCheckingApi
+                        ? 'Checking...'
+                        : apiHealth.status === 'online'
+                        ? apiHealth.mode === 'local-edge'
+                          ? 'Local source'
+                          : 'API online'
                         : apiHealth.status === 'degraded'
-                        ? 'bg-[#F5CC2E]'
-                        : 'bg-[#FDA4AF]'
-                    }`}
-                  />
-                  <span>
-                    API:{' '}
-                    {isCheckingApi
-                      ? 'CHECKING...'
-                      : apiHealth.status === 'online'
-                      ? apiHealth.mode === 'local-edge'
-                        ? 'ONLINE (Edge)'
-                        : 'ONLINE'
-                      : apiHealth.status === 'degraded'
-                      ? 'DEGRADED'
-                      : 'OFFLINE'}
-                  </span>
-                </button>
-              )}
+                        ? 'API degraded'
+                        : 'Local only'}
+                    </button>
+                  </>
+                )}
+              </div>
+
               {isRecording && (
-                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#BE123C] text-white font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                <span className="px-2.5 py-1.5 rounded-[10px] bg-[#9B2242] text-white font-semibold">
                   REC {recordSeconds}s
                 </span>
               )}
             </div>
           </div>
 
-          {/* Stream Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-white border border-[#D9DCD5] text-xs">
-            <div className="flex items-center gap-2">
+          {/* Refined Viewport Action & Overlay Toolbar */}
+          <div className="sf-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={() => setIsPlaying(!isPlaying)}
-                disabled={engineStatus === 'MODEL_UNAVAILABLE' || engineStatus === 'INFERENCE_ERROR'}
-                title={
+                disabled={
                   engineStatus === 'MODEL_UNAVAILABLE' || engineStatus === 'INFERENCE_ERROR'
-                    ? 'Inference controls are unavailable until the CV model initializes'
-                    : isPlaying
-                    ? 'Pause live inference'
-                    : 'Resume live inference'
                 }
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer ${
+                className={`min-h-[36px] flex items-center gap-1.5 px-3.5 py-1.5 rounded-[9px] font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer ${
                   isPlaying
-                    ? 'bg-[#F2F3EF] hover:bg-[#E5E8E2] text-[#1B1D1A]'
-                    : 'bg-[#3F8F5B] hover:bg-[#34784C] text-white'
+                    ? 'bg-[#F0F1EB] hover:bg-[#E9EBE3] text-[#191B18]'
+                    : 'bg-[#42845A] hover:bg-[#356F4A] text-white'
                 }`}
               >
-                {isPlaying ? <Pause size={14} /> : <Play size={14} />}
-                <span>{isPlaying ? 'Pause Inference' : 'Resume Inference'}</span>
+                {isPlaying ? <Pause size={13} /> : <Play size={13} />}
+                <span>{isPlaying ? 'Pause' : 'Resume'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleSnapshot}
-                disabled={!isSelectedWebcam || cameraStatus !== 'connected'}
-                title={
-                  !isSelectedWebcam || cameraStatus !== 'connected'
-                    ? 'Connect a live camera stream to capture a snapshot'
-                    : 'Capture snapshot'
+                disabled={
+                  !(
+                    (isSelectedWebcam && cameraStatus === 'connected') ||
+                    isSelectedDemo
+                  )
                 }
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F7F7F3] hover:bg-[#F2F3EF] disabled:opacity-45 disabled:cursor-not-allowed text-[#555B55] hover:text-[#1B1D1A] border border-[#D9DCD5] transition-colors cursor-pointer"
+                className="min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] bg-white hover:bg-[#F5F5F0] disabled:opacity-45 disabled:cursor-not-allowed text-[#555B53] hover:text-[#191B18] border border-[#DFE1D9] transition-colors whitespace-nowrap cursor-pointer"
               >
-                <Download size={14} />
+                <Download size={13} />
                 <span>Snapshot</span>
               </button>
 
@@ -1083,19 +1396,14 @@ export default function CameraStream({
                 type="button"
                 onClick={() => setIsRecording(!isRecording)}
                 disabled={!isSelectedWebcam || cameraStatus !== 'connected'}
-                title={
-                  !isSelectedWebcam || cameraStatus !== 'connected'
-                    ? 'Connect a live camera stream to start recording'
-                    : 'Toggle recording'
-                }
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer ${
+                className={`min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] border disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer ${
                   isRecording
-                    ? 'bg-[#FFF0F3] text-[#D96B83] border-[#D96B83]/40'
-                    : 'bg-[#F7F7F3] hover:bg-[#F2F3EF] text-[#555B55] hover:text-[#1B1D1A] border-[#D9DCD5]'
+                    ? 'bg-[#FBECEF] text-[#9B2242] border-[#CE7186]/50'
+                    : 'bg-white hover:bg-[#F5F5F0] text-[#555B53] hover:text-[#191B18] border-[#DFE1D9]'
                 }`}
               >
-                <Video size={14} />
-                <span>{isRecording ? 'Stop Recording' : 'Record'}</span>
+                <Video size={13} />
+                <span>{isRecording ? 'Stop Rec' : 'Record'}</span>
               </button>
             </div>
 
@@ -1103,32 +1411,51 @@ export default function CameraStream({
               <button
                 type="button"
                 onClick={() => setShowAnnotations(!showAnnotations)}
-                disabled={engineStatus === 'MODEL_UNAVAILABLE' || engineStatus === 'INFERENCE_ERROR'}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium disabled:opacity-45 disabled:cursor-not-allowed transition-colors ${
+                disabled={
+                  engineStatus === 'MODEL_UNAVAILABLE' || engineStatus === 'INFERENCE_ERROR'
+                }
+                aria-pressed={showAnnotations}
+                className={`min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] border text-xs font-medium disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer ${
                   showAnnotations
-                    ? 'bg-[#FFF9E8] border-[#E7B900] text-[#1B1D1A]'
-                    : 'bg-[#F7F7F3] border-[#D9DCD5] text-[#747A73]'
+                    ? 'bg-[#FFF4C7]/65 border-[#E8B900]/75 text-[#191B18] font-semibold'
+                    : 'bg-white border-[#DFE1D9] text-[#555B53]'
                 }`}
               >
                 {showAnnotations ? <Eye size={13} /> : <EyeOff size={13} />}
                 <span>Boxes</span>
               </button>
 
+              <button
+                type="button"
+                onClick={() => setShowTrackIds(!showTrackIds)}
+                disabled={!showAnnotations}
+                aria-pressed={showTrackIds}
+                className={`min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] border text-xs font-medium disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer ${
+                  showTrackIds && showAnnotations
+                    ? 'bg-[#FFF4C7]/65 border-[#E8B900]/75 text-[#191B18] font-semibold'
+                    : 'bg-white border-[#DFE1D9] text-[#555B53]'
+                }`}
+              >
+                <Hash size={13} />
+                <span>Track IDs</span>
+              </button>
+
               <span
-                title="Browser COCO-SSD detects bounding boxes only. Connect the backend YOLOv8-Pose model for anatomical pose keypoints."
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D9DCD5] bg-[#F7F7F3] text-[#747A73] text-[11px] font-medium select-none"
+                title="Browser COCO-SSD outputs person bounding boxes only. Connect the optional Python YOLOv8-Pose backend for 17 anatomical keypoints."
+                className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] text-[#858A81] select-none"
               >
                 <Scan size={13} />
-                <span>Pose: Unavailable (COCO-SSD)</span>
+                <span>Pose: Backend YOLOv8</span>
               </span>
 
               <button
                 type="button"
                 onClick={() => setDebugMode(!debugMode)}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition-colors ${
+                aria-pressed={debugMode}
+                className={`min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] border text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   debugMode
-                    ? 'bg-[#EEF8F0] border-[#3F8F5B] text-[#3F8F5B]'
-                    : 'bg-[#F7F7F3] border-[#D9DCD5] text-[#747A73]'
+                    ? 'bg-[#EAF4E9] border-[#42845A]/60 text-[#24633C] font-semibold'
+                    : 'bg-white border-[#DFE1D9] text-[#555B53] hover:text-[#191B18]'
                 }`}
               >
                 <Bug size={13} />
@@ -1137,55 +1464,202 @@ export default function CameraStream({
             </div>
           </div>
 
-          {/* Model Inference Threshold Sliders */}
-          <div className="p-3.5 rounded-xl bg-white border border-[#D9DCD5] space-y-3">
-            <div className="flex items-center justify-between text-xs font-semibold text-[#1B1D1A]">
-              <div className="flex items-center gap-1.5">
-                <SlidersHorizontal size={14} className="text-[#E7B900]" />
-                <span>Detection &amp; Tracker Thresholds</span>
-              </div>
-              <span className="font-mono text-[11px] text-[#747A73]">
-                Client COCO-SSD + Greedy IoU Tracker
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          {/* Structured Two-Column Below-Viewport Inspection Panel */}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
+            {/* Panel 1: Current Frame Readout */}
+            <section className="sf-panel flex flex-col justify-between overflow-hidden">
               <div>
-                <div className="flex justify-between text-[#555B55] mb-1">
-                  <span>Confidence Threshold</span>
-                  <span className="font-mono font-bold text-[#1B1D1A]">
-                    {Math.round(confidenceThreshold * 100)}%
+                <div className="sf-panel__header">
+                  <div className="flex items-center gap-2">
+                    <Layers size={15} className="text-[#42845A]" />
+                    <h2 className="text-sm font-bold text-[#191B18]">Current frame</h2>
+                  </div>
+                  <span className="text-[11px] font-mono tabular-nums text-[#858A81]">
+                    {cvFrame.frame_id > 0 ? `#${cvFrame.frame_id}` : 'Awaiting frame'}
                   </span>
                 </div>
-                <input
-                  type="range"
-                  min="0.2"
-                  max="0.9"
-                  step="0.05"
-                  value={confidenceThreshold}
-                  onChange={(e) => setConfidenceThreshold(parseFloat(e.target.value))}
-                  className="w-full accent-[#E7B900] cursor-pointer"
-                />
+
+                <dl className="divide-y divide-[#EAECE5] text-xs">
+                  <div className="px-5 py-3 flex items-center justify-between gap-4">
+                    <dt className="text-[#555B53]">Persons detected</dt>
+                    <dd className="font-mono tabular-nums font-bold text-sm text-[#191B18]">
+                      {hasValidInference ? personCount : '--'}
+                    </dd>
+                  </div>
+
+                  <div className="px-5 py-3 flex items-center justify-between gap-4">
+                    <dt className="text-[#555B53]">Visible tracks</dt>
+                    <dd className="font-mono tabular-nums font-bold text-sm text-[#24633C]">
+                      {hasValidInference ? trackedPersonCount : '--'}
+                    </dd>
+                  </div>
+
+                  <div className="px-5 py-3 flex items-start justify-between gap-4">
+                    <div>
+                      <dt className="text-[#555B53]">Pose results</dt>
+                      <p className="text-[11px] text-[#858A81] mt-0.5 leading-snug">
+                        Browser COCO-SSD detects bounding boxes; connect Python YOLOv8-Pose for
+                        keypoints.
+                      </p>
+                    </div>
+                    <dd className="font-mono tabular-nums font-semibold text-[#858A81] shrink-0">
+                      {poses.length}
+                    </dd>
+                  </div>
+
+                  <div className="px-5 py-3 flex items-center justify-between gap-4">
+                    <dt className="text-[#555B53]">Inference duration</dt>
+                    <dd className="font-mono tabular-nums font-semibold text-[#2B527A]">
+                      {hasValidInference && liveLatency > 0 ? `${liveLatency} ms` : '-- ms'}
+                    </dd>
+                  </div>
+
+                  <div className="px-5 py-3 flex items-center justify-between gap-4">
+                    <dt className="text-[#555B53]">Frame timestamp</dt>
+                    <dd className="font-mono tabular-nums text-[#191B18]">
+                      {formattedLastFrameTime ?? 'Idle'}
+                    </dd>
+                  </div>
+                </dl>
               </div>
 
-              <div>
-                <div className="flex justify-between text-[#555B55] mb-1">
-                  <span>IoU Match Threshold (Greedy)</span>
-                  <span className="font-mono font-bold text-[#1B1D1A]">
-                    {Math.round(iouThreshold * 100)}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min="0.2"
-                  max="0.8"
-                  step="0.05"
-                  value={iouThreshold}
-                  onChange={(e) => setIouThreshold(parseFloat(e.target.value))}
-                  className="w-full accent-[#E7B900] cursor-pointer"
-                />
+              <div className="px-5 py-3 bg-[#F5F5F0]/70 border-t border-[#EAECE5] flex items-center justify-between text-[11px] font-mono text-[#555B53]">
+                <span>Stream {selectedCam.id}</span>
+                <span>{isStale ? 'Expired stale frame' : 'Atomic current-frame state'}</span>
               </div>
-            </div>
+            </section>
+
+            {/* Panel 2: Live Detection Settings (Synced via CVSettingsContext) */}
+            <section className="sf-panel flex flex-col justify-between overflow-hidden">
+              <div>
+                <div className="sf-panel__header">
+                  <div className="flex items-center gap-2">
+                    <SlidersHorizontal size={15} className="text-[#705500]" />
+                    <h2 className="text-sm font-bold text-[#191B18]">Detection settings</h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={resetDefaults}
+                    disabled={!isDirty}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#555B53] hover:text-[#191B18] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <RotateCcw size={12} />
+                    <span>Reset</span>
+                  </button>
+                </div>
+
+                <div className="p-5 space-y-5 text-xs">
+                  {/* Profile Preset Segmented Bar */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#555B53] font-medium">Profile</span>
+                    <div
+                      role="group"
+                      aria-label="Live detection presets"
+                      className="inline-flex items-center gap-1 p-1 rounded-[9px] bg-[#F0F1EB] border border-[#DFE1D9]"
+                    >
+                      {CV_PRESETS.map((preset) => {
+                        const active = activePreset === preset.key;
+                        return (
+                          <button
+                            key={preset.key}
+                            type="button"
+                            onClick={() => applyPreset(preset.key)}
+                            aria-pressed={active}
+                            className={`px-2.5 py-1 rounded-[6px] text-[11px] font-medium transition-all cursor-pointer ${
+                              active
+                                ? 'bg-white text-[#191B18] font-semibold shadow-2xs'
+                                : 'text-[#555B53] hover:text-[#191B18]'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Confidence Slider */}
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <label htmlFor="live-confidence-slider" className="font-semibold text-[#191B18]">
+                        Confidence threshold
+                      </label>
+                      <span className="font-mono tabular-nums font-bold text-[#191B18]">
+                        {Math.round(confidenceThreshold * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      id="live-confidence-slider"
+                      type="range"
+                      min={MIN_THRESHOLD}
+                      max={MAX_THRESHOLD}
+                      step="0.05"
+                      value={confidenceThreshold}
+                      onChange={(e) => setConfidenceThreshold(parseFloat(e.target.value))}
+                      className="sf-range"
+                    />
+                  </div>
+
+                  {/* IoU Slider */}
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <label htmlFor="live-iou-slider" className="font-semibold text-[#191B18]">
+                        IoU threshold (NMS &amp; tracker)
+                      </label>
+                      <span className="font-mono tabular-nums font-bold text-[#191B18]">
+                        {Math.round(iouThreshold * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      id="live-iou-slider"
+                      type="range"
+                      min={MIN_THRESHOLD}
+                      max={MAX_THRESHOLD}
+                      step="0.05"
+                      value={iouThreshold}
+                      onChange={(e) => setIouThreshold(parseFloat(e.target.value))}
+                      className="sf-range"
+                    />
+                  </div>
+
+                  {/* Overlay Display Switches */}
+                  <div className="pt-2 border-t border-[#EAECE5] flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowLabels(!showLabels)}
+                      aria-pressed={showLabels}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] border text-[11px] font-medium transition-colors cursor-pointer ${
+                        showLabels
+                          ? 'bg-[#FFF4C7]/60 border-[#E8B900]/70 text-[#191B18]'
+                          : 'bg-[#F5F5F0] border-[#DFE1D9] text-[#555B53]'
+                      }`}
+                    >
+                      <Tag size={12} />
+                      <span>Labels</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowConfidence(!showConfidence)}
+                      aria-pressed={showConfidence}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] border text-[11px] font-medium transition-colors cursor-pointer ${
+                        showConfidence
+                          ? 'bg-[#FFF4C7]/60 border-[#E8B900]/70 text-[#191B18]'
+                          : 'bg-[#F5F5F0] border-[#DFE1D9] text-[#555B53]'
+                      }`}
+                    >
+                      <Percent size={12} />
+                      <span>Confidence</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-5 py-3 bg-[#F5F5F0]/70 border-t border-[#EAECE5] flex items-center justify-between text-[11px] font-mono text-[#555B53]">
+                <span>COCO-SSD Edge</span>
+                <span>Greedy IoU Tracker</span>
+              </div>
+            </section>
           </div>
 
           {/* Live Debug Panel */}
@@ -1201,115 +1675,146 @@ export default function CameraStream({
             />
           )}
 
-          {/* Activity Event Feed */}
-          <div className="p-4 rounded-xl bg-white border border-[#D9DCD5] space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1B1D1A]">
-                <Clock size={14} className="text-[#3F8F5B]" />
-                <span>Recent Detection Events</span>
+          {/* Recent Detection Events Ledger */}
+          <section className="sf-panel overflow-hidden">
+            <div className="sf-panel__header">
+              <div className="flex items-center gap-2">
+                <Clock size={15} className="text-[#42845A]" />
+                <h2 className="text-sm font-bold text-[#191B18]">Recent session detections</h2>
               </div>
-              <span className="text-[11px] text-[#747A73]">{events.length} logged</span>
+              <span className="text-[11px] font-mono tabular-nums text-[#858A81]">
+                {events.length} logged
+              </span>
             </div>
 
-            <div className="space-y-1.5 max-h-48 overflow-y-auto custom-scroll text-xs">
-              {events.length > 0 ? (
-                events.map((evt) => (
+            {events.length > 0 ? (
+              <div className="divide-y divide-[#EAECE5] max-h-52 overflow-y-auto custom-scroll text-xs">
+                {events.map((evt) => (
                   <div
                     key={evt.id}
-                    className="flex items-center justify-between p-2 rounded-lg bg-[#F7F7F3] border border-[#ECEEEA]"
+                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F5F5F0]/60 transition-colors"
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#3F8F5B]" />
-                      <span className="font-semibold text-[#1B1D1A]">{evt.className}</span>
-                      <span className="text-[11px] font-mono text-[#555B55]">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="font-semibold text-[#24633C]">{evt.className}</span>
+                      <span className="text-[#C8CCC1]">·</span>
+                      <span className="text-[11px] font-mono tabular-nums text-[#555B53]">
                         Track #{evt.trackId}
                       </span>
+                      <span className="hidden sm:inline text-[#C8CCC1]">·</span>
+                      <span className="hidden sm:inline text-[#555B53] truncate">
+                        {evt.cameraName}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-3 text-[11px] text-[#747A73]">
-                      <span>{Math.round(evt.confidence * 100)}% conf</span>
-                      <span className="font-mono">{evt.timestamp}</span>
+                    <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums text-[#555B53] shrink-0">
+                      <span className="font-semibold text-[#191B18]">
+                        {Math.round(evt.confidence * 100)}%
+                      </span>
+                      <span>{evt.timestamp}</span>
                     </div>
                   </div>
-                ))
-              ) : (
-                <div className="text-center py-6 text-xs text-[#747A73]">
-                  No detection events logged yet. Connect your camera and allow access to begin live inference.
-                </div>
-              )}
-            </div>
-          </div>
+                ))}
+              </div>
+            ) : (
+              <div className="px-5 py-8 text-center text-xs text-[#858A81]">
+                No detection events recorded yet. Enable your local camera or inspect the static
+                demo frame to verify real inference.
+              </div>
+            )}
+          </section>
         </div>
       </div>
 
-      {/* Register RTSP Endpoint Modal */}
+      {/* Register Camera Source Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-xl bg-white border border-[#D9DCD5] shadow-xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#D9DCD5]">
-              <h2 className="text-sm font-bold text-[#1B1D1A]">Register RTSP Endpoint</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#171A17]/50 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-[18px] bg-white border border-[#DFE1D9] shadow-xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#EAECE5]">
+              <div>
+                <h2 className="text-sm font-bold text-[#191B18]">Add camera source</h2>
+                <p className="text-[11px] text-[#858A81] mt-0.5">
+                  Register an RTSP network stream endpoint
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-1 rounded-lg text-[#747A73] hover:text-[#1B1D1A] hover:bg-[#F2F3EF]"
+                className="p-1.5 rounded-[8px] text-[#555B53] hover:text-[#191B18] hover:bg-[#F0F1EB] cursor-pointer"
                 aria-label="Close modal"
               >
                 <X size={16} />
               </button>
             </div>
             <form onSubmit={handleAddCamera} className="p-5 space-y-4 text-xs">
-              <p className="text-[11px] text-[#555B55] bg-[#F7F7F3] border border-[#D9DCD5] rounded-lg p-2.5 leading-relaxed">
-                RTSP endpoints are registered in pending status until the SIGHTFORGE backend RTSP gateway verifies and transcodes the stream.
+              <p className="text-[11px] text-[#555B53] bg-[#F5F5F0] border border-[#DFE1D9] rounded-[10px] p-3 leading-relaxed">
+                Local browser webcams and the static demo frame are ready immediately. RTSP
+                network endpoints are registered in pending state until the optional FastAPI
+                RTSP gateway is connected.
               </p>
               {rtspFormError && (
-                <p role="alert" className="text-[11px] text-[#B91C1C] font-medium">
+                <p role="alert" className="text-[11px] text-[#9B2242] font-medium">
                   {rtspFormError}
                 </p>
               )}
               <div>
-                <label className="block font-semibold text-[#1B1D1A] mb-1">Camera Name</label>
+                <label
+                  htmlFor="add-cam-name"
+                  className="block font-semibold text-[#191B18] mb-1.5"
+                >
+                  Camera name
+                </label>
                 <input
+                  id="add-cam-name"
                   type="text"
                   required
                   value={newCamName}
                   onChange={(e) => setNewCamName(e.target.value)}
                   placeholder="e.g., Loading Dock Gate 2"
-                  className="w-full px-3 py-2 rounded-lg border border-[#D9DCD5] bg-[#F7F7F3] text-[#1B1D1A] focus:outline-none focus:border-[#E7B900] focus:bg-white"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-[10px] border border-[#DFE1D9] bg-[#F5F5F0] text-[#191B18] focus:border-[#E8B900] focus:bg-white"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-[#1B1D1A] mb-1">RTSP Endpoint</label>
+                <label
+                  htmlFor="add-cam-rtsp"
+                  className="block font-semibold text-[#191B18] mb-1.5"
+                >
+                  RTSP endpoint
+                </label>
                 <input
+                  id="add-cam-rtsp"
                   type="text"
                   required
                   value={newCamRtsp}
                   onChange={(e) => setNewCamRtsp(e.target.value)}
                   placeholder="rtsp://192.168.10.55:554/stream1"
-                  className="w-full px-3 py-2 rounded-lg border border-[#D9DCD5] bg-[#F7F7F3] text-[#1B1D1A] font-mono focus:outline-none focus:border-[#E7B900] focus:bg-white"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-[10px] border border-[#DFE1D9] bg-[#F5F5F0] text-[#191B18] font-mono focus:border-[#E8B900] focus:bg-white"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-[#1B1D1A] mb-1">Location / Zone</label>
+                <label
+                  htmlFor="add-cam-location"
+                  className="block font-semibold text-[#191B18] mb-1.5"
+                >
+                  Location / zone
+                </label>
                 <input
+                  id="add-cam-location"
                   type="text"
                   value={newCamLocation}
                   onChange={(e) => setNewCamLocation(e.target.value)}
                   placeholder="e.g., East Perimeter"
-                  className="w-full px-3 py-2 rounded-lg border border-[#D9DCD5] bg-[#F7F7F3] text-[#1B1D1A] focus:outline-none focus:border-[#E7B900] focus:bg-white"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-[10px] border border-[#DFE1D9] bg-[#F5F5F0] text-[#191B18] focus:border-[#E8B900] focus:bg-white"
                 />
               </div>
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#ECEEEA]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EAECE5]">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-3.5 py-2 rounded-lg border border-[#D9DCD5] text-[#555B55] hover:bg-[#F7F7F3] font-medium"
+                  className="sf-button sf-button--secondary"
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#E7B900] hover:bg-[#D4A800] text-[#111310] font-semibold"
-                >
-                  Register Endpoint
+                <button type="submit" className="sf-button sf-button--primary">
+                  Register endpoint
                 </button>
               </div>
             </form>

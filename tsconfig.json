@@ -32,10 +32,10 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    "next-env.d.ts"
+    "next-env.d.ts",
+    "node_modules/.cache/next-dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules",
-    "frontend"
+    "node_modules"
   ]
 }

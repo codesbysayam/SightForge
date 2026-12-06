@@ -31,7 +31,11 @@ function createModelLoader(deps) {
     localPromise = (async () => {
       try {
         localError = null;
-        const [tf] = await Promise.all([deps.importTfCore(), deps.importConverter()]);
+        const [tf] = await Promise.all([
+          deps.importTfCore(),
+          deps.importConverter(),
+          deps.importCpuBackend(),
+        ]);
 
         let activeBackend = null;
         try {
@@ -48,7 +52,6 @@ function createModelLoader(deps) {
         }
 
         if (!activeBackend) {
-          await deps.importCpuBackend();
           const cpuOk = await tf.setBackend('cpu');
           await tf.ready();
           if (!cpuOk && tf.getBackend() !== 'cpu') {
@@ -256,6 +259,58 @@ test('TF.js import success initializes WebGL backend and COCO-SSD model', async 
   assert.equal(engine.backend, 'webgl');
   assert.equal(engine.model, mockModel);
   assert.equal(loader.getError(), null);
+});
+
+test('CPU backend is always registered even when WebGL is active so coco-ssd NMS switching succeeds', async () => {
+  const registeredBackends = new Set();
+  let activeBackend = '';
+
+  const tf = {
+    setBackend: async (name) => {
+      if (!registeredBackends.has(name)) {
+        throw new Error(`Backend name '${name}' not found in registry`);
+      }
+      activeBackend = name;
+      return true;
+    },
+    ready: async () => {},
+    getBackend: () => activeBackend,
+  };
+
+  const mockModel = {
+    detect: async () => {
+      // Mirrors @tensorflow-models/coco-ssd infer() switching webgl -> cpu -> webgl for NMS
+      const prev = tf.getBackend();
+      if (prev === 'webgl') {
+        await tf.setBackend('cpu');
+      }
+      if (prev !== tf.getBackend()) {
+        await tf.setBackend(prev);
+      }
+      return [];
+    },
+  };
+
+  const loader = createModelLoader({
+    importTfCore: async () => tf,
+    importConverter: async () => ({}),
+    importWebglBackend: async () => {
+      registeredBackends.add('webgl');
+      return {};
+    },
+    importCpuBackend: async () => {
+      registeredBackends.add('cpu');
+      return {};
+    },
+    importCocoSsd: async () => ({ load: async () => mockModel }),
+  });
+
+  const engine = await loader.load();
+  assert.equal(engine.backend, 'webgl');
+  assert.equal(registeredBackends.has('cpu'), true);
+  assert.equal(registeredBackends.has('webgl'), true);
+  await assert.doesNotReject(() => engine.model.detect());
+  assert.equal(tf.getBackend(), 'webgl');
 });
 
 test('TF.js import failure surfaces MODEL_UNAVAILABLE and resets state for retry', async () => {

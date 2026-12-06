@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   frontend:
-    name: Frontend Quality and Build
+    name: Root Web App Quality, Tests, and Build
     runs-on: ubuntu-latest
 
     steps:
@@ -30,13 +30,16 @@ jobs:
         run: npx tsc --noEmit
 
       - name: ESLint
-        run: npx eslint app components hooks config utils
+        run: npm run lint
+
+      - name: Unit tests (Camera, CV Loader, Frame Contract, API Health)
+        run: npm test
 
       - name: Production build
         run: npm run build
 
   backend:
-    name: Backend Quality and Tests
+    name: Python Backend Quality and Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -106,7 +109,7 @@ jobs:
           file: docker/Dockerfile.backend
           push: false
 
-      - name: Verify Frontend Docker Image
+      - name: Verify Root Web Docker Image
         uses: docker/build-push-action@v5
         with:
           context: .
