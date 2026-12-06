@@ -1,7 +1,7 @@
-import time
-from typing import List, Optional, Any
+from typing import Any, List, Optional
 import numpy as np
 from .schemas import Detection
+
 
 class PersonDetector:
     def __init__(
@@ -10,7 +10,7 @@ class PersonDetector:
         confidence: float = 0.35,
         iou: float = 0.45,
         device: str = "auto",
-    ):
+    ) -> None:
         self.model_path = model_path
         self.confidence = confidence
         self.iou = iou
@@ -18,10 +18,11 @@ class PersonDetector:
         self.model: Optional[Any] = None
         self.person_class_id: Optional[int] = None
         self.is_loaded = False
+        self.load_error: Optional[str] = None
 
         self._load_model()
 
-    def _load_model(self):
+    def _load_model(self) -> None:
         try:
             if self.device == "auto":
                 try:
@@ -37,7 +38,7 @@ class PersonDetector:
 
             from ultralytics import YOLO
             self.model = YOLO(self.model_path)
-            
+
             # Dynamically identify person class ID from model names
             for class_id, class_name in self.model.names.items():
                 if str(class_name).lower() == "person":
@@ -49,6 +50,7 @@ class PersonDetector:
                 self.person_class_id = 0
 
             self.is_loaded = True
+            self.load_error = None
             print("=" * 60)
             print("SIGHTFORGE PERSON DETECTOR INITIALIZED")
             print(f"Model: {self.model_path}")
@@ -58,10 +60,15 @@ class PersonDetector:
             print(f"Resolved Person Class ID: {self.person_class_id}")
             print("=" * 60)
         except Exception as e:
-            print(f"[SIGHTFORGE CV] Ultralytics YOLO load info: {e}")
+            self.load_error = str(e)
+            print(f"[SIGHTFORGE CV] Ultralytics YOLO load error: {e}")
             self.is_loaded = False
 
-    def set_thresholds(self, confidence: float, iou: float):
+    def is_ready(self) -> bool:
+        """Returns True if the person detector model is loaded and ready for inference."""
+        return self.is_loaded and self.model is not None
+
+    def set_thresholds(self, confidence: float, iou: float) -> None:
         self.confidence = confidence
         self.iou = iou
 
@@ -69,10 +76,13 @@ class PersonDetector:
         if frame is None or frame.size == 0:
             return []
 
-        height, width = frame.shape[:2]
-
         if not self.is_loaded or self.model is None:
-            return []
+            raise RuntimeError(
+                f"MODEL_UNAVAILABLE: Person detector model '{self.model_path}' is not loaded "
+                f"({self.load_error or 'weights unavailable'})."
+            )
+
+        height, width = frame.shape[:2]
 
         results = self.model.predict(
             source=frame,

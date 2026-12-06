@@ -1,4 +1,5 @@
 import { User, UserRole, Permission } from '../types/auth';
+import { APP_CONFIG } from '../config/env';
 
 export interface IUserService {
   getUserProfile(userId: string): Promise<User>;
@@ -13,7 +14,7 @@ export class UserService implements IUserService {
   private apiBaseUrl: string;
 
   constructor() {
-    this.apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1';
+    this.apiBaseUrl = APP_CONFIG.apiBaseUrl;
   }
 
   async getUserProfile(userId: string): Promise<User> {

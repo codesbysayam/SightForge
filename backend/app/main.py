@@ -2,32 +2,33 @@
 # main.py - VisionTrack AI FastAPI Enterprise Server Bootstrapper
 # ==============================================================================
 
+import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, status, Depends
+from typing import Any, AsyncGenerator, Dict
+from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.core.logging import setup_logger
 from backend.app.core.exceptions import global_exception_handler, VisionTrackException
 from backend.app.middleware.middleware import RequestTimingMiddleware
 from backend.app.database.database import verify_database_connection
-from backend.app.api.dependencies import get_db
 from backend.app.routes.camera import router as camera_router
 from backend.app.routes.cv import router as cv_router
+from backend.app.routes.health import router as health_router
 
 # Initialize main logging agency
 logger = setup_logger("server_bootstrap")
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """
     Handles stateful startup and shutdown hook events of the web service context.
     Pre-warms DB pools, confirms cloud persistence connectivity, logs shutdown alerts.
     """
     logger.info("Initializing SIGHTFORGE Backend Service...")
-    
+
     # Run critical startup system dependency verifications
     db_operational = verify_database_connection()
     if not db_operational:
@@ -37,7 +38,7 @@ async def lifespan(app: FastAPI):
 
     logger.info("Server startup sequence completed successfully. Port: 8000")
     yield
-    
+
     logger.info("Shutting down SIGHTFORGE Backend Service...")
     logger.info("Closing persistent connections. System Offline.")
 
@@ -68,7 +69,8 @@ app.add_middleware(RequestTimingMiddleware)
 app.add_exception_handler(Exception, global_exception_handler)
 app.add_exception_handler(VisionTrackException, global_exception_handler)
 
-# Include RTSP Camera streams router
+# Include Health, RTSP Camera streams, and Computer Vision routers
+app.include_router(health_router)
 app.include_router(camera_router, prefix="/api/v1/cameras", tags=["Cameras"])
 app.include_router(cv_router, prefix="/api/v1/cv", tags=["Computer Vision"])
 
@@ -78,7 +80,7 @@ app.include_router(cv_router, prefix="/api/v1/cv", tags=["Computer Vision"])
 # ==============================================================================
 
 @app.get("/api/health", status_code=status.HTTP_200_OK, tags=["System Health"])
-async def health_check():
+async def health_check() -> Dict[str, str]:
     """
     Liveness probe. Used by orchestrators (Kubernetes/Cloud Run) to verify container state.
     """
@@ -91,7 +93,7 @@ async def health_check():
 
 
 @app.get("/api/version", status_code=status.HTTP_200_OK, tags=["System Diagnostics"])
-async def version_diagnostics():
+async def version_diagnostics() -> Dict[str, Any]:
     """
     Readiness and specification mapping endpoint.
     Reports operational parameters and supported computer vision model configurations.
@@ -100,13 +102,12 @@ async def version_diagnostics():
         "engine": "FastAPI",
         "api_prefix": settings.API_PREFIX,
         "vision_specs": {
-            "default_weights": settings.YOLO_MODEL_NAME,
+            "default_weights": os.path.basename(settings.YOLO_MODEL_NAME),
             "target_accelerator": settings.CV_DEVICE,
             "detection_threshold": settings.CONFIDENCE_THRESHOLD,
             "iou_threshold": settings.IOU_THRESHOLD
         },
         "storage": {
-            "active_provider": settings.STORAGE_PROVIDER,
-            "storage_path": settings.STORAGE_BASE_PATH
+            "active_provider": settings.STORAGE_PROVIDER
         }
     }

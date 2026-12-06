@@ -12,8 +12,9 @@ def get_current_epoch_ms() -> int:
 
 def format_bytes_to_readable(size_in_bytes: int) -> str:
     """Formats raw integers of bytes to human-readable memory scale notations."""
+    size: float = float(size_in_bytes)
     for unit in ['B', 'KB', 'MB', 'GB', 'TB']:
-        if size_in_bytes < 1024.0:
-            return f"{size_in_bytes:.2f} {unit}"
-        size_in_bytes /= 1024.0
-    return f"{size_in_bytes:.2f} PB"
+        if size < 1024.0:
+            return f"{size:.2f} {unit}"
+        size /= 1024.0
+    return f"{size:.2f} PB"

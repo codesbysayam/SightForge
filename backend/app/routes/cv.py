@@ -1,21 +1,26 @@
 import logging
-import time
-from functools import lru_cache
-from typing import Any, Dict
+import os
+from typing import Any, Dict, Optional
 
 import cv2
 import numpy as np
-
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from backend.app.cv.config import CVConfig
 from backend.app.cv.pipeline import CVPipeline
 
+
+class CVThresholdsUpdate(BaseModel):
+    confidence: float = Field(..., ge=0.05, le=0.95)
+    iou: float = Field(..., ge=0.05, le=0.95)
+
 router = APIRouter()
 logger = logging.getLogger("sightforge.cv")
 
-_pipeline_instance = None
+_pipeline_instance: Optional[CVPipeline] = None
+
 
 def get_pipeline() -> CVPipeline:
     global _pipeline_instance
@@ -25,25 +30,75 @@ def get_pipeline() -> CVPipeline:
 
 
 @router.get("/health")
-async def cv_health():
+async def cv_health() -> Dict[str, Any]:
     try:
         pipeline = get_pipeline()
-        is_ready = pipeline.detector.is_loaded if pipeline.detector else False
+        detector_loaded = pipeline.detector.is_ready() if pipeline.detector else False
+        tracker_loaded = pipeline.tracker.is_ready() if pipeline.tracker else False
+        pose_loaded = pipeline.pose.is_ready() if pipeline.pose else False
+
+        is_ready = tracker_loaded if pipeline.config.tracking_enabled else detector_loaded
         return {
             "status": "ready" if is_ready else "degraded",
-            "detector_loaded": is_ready,
-            "model": pipeline.config.person_model,
+            "detector_loaded": detector_loaded,
+            "tracker_loaded": tracker_loaded,
+            "pose_loaded": pose_loaded,
+            "model": os.path.basename(pipeline.config.person_model),
             "device": pipeline.config.device,
             "tracking_enabled": pipeline.config.tracking_enabled,
             "pose_enabled": pipeline.config.pose_enabled,
         }
     except Exception as e:
-        logger.exception(f"CV health check failed: {e}")
+        logger.exception("CV health check failed")
         return {
             "status": "unavailable",
             "detector_loaded": False,
+            "tracker_loaded": False,
+            "pose_loaded": False,
             "error": str(e),
         }
+
+
+@router.get("/config")
+async def get_cv_config() -> Dict[str, Any]:
+    """Return active YOLOv8 detector, tracker, and pose thresholds."""
+    pipeline = get_pipeline()
+    return {
+        "confidence": pipeline.config.confidence,
+        "iou": pipeline.config.iou,
+        "model": os.path.basename(pipeline.config.person_model),
+        "tracking_enabled": pipeline.config.tracking_enabled,
+        "pose_enabled": pipeline.config.pose_enabled,
+    }
+
+
+@router.post("/config")
+async def update_cv_config(payload: CVThresholdsUpdate) -> Dict[str, Any]:
+    """Update YOLOv8 confidence and IoU thresholds in real time across detector, tracker, and pose."""
+    pipeline = get_pipeline()
+    await run_in_threadpool(
+        pipeline.set_thresholds,
+        payload.confidence,
+        payload.iou,
+    )
+    return {
+        "status": "updated",
+        "confidence": pipeline.config.confidence,
+        "iou": pipeline.config.iou,
+    }
+
+
+@router.post("/reset")
+async def reset_tracker(
+    camera_id: Optional[str] = Query(default=None, max_length=64),
+) -> Dict[str, Any]:
+    """Reset persistent tracker state for a specific camera or all cameras."""
+    pipeline = get_pipeline()
+    reset_cameras = await run_in_threadpool(pipeline.reset_tracker, camera_id)
+    return {
+        "status": "ok",
+        "reset_cameras": reset_cameras,
+    }
 
 
 @router.post("/frame")
@@ -51,7 +106,8 @@ async def process_frame(
     file: UploadFile = File(...),
     confidence: float = 0.30,
     iou: float = 0.45,
-):
+    camera_id: str = Query(default="default", min_length=1, max_length=64),
+) -> Dict[str, Any]:
     if not 0.0 <= confidence <= 1.0:
         raise HTTPException(
             status_code=422,
@@ -102,14 +158,19 @@ async def process_frame(
 
     try:
         pipeline = get_pipeline()
-        if pipeline.detector and pipeline.detector.is_loaded:
-            pipeline.detector.set_thresholds(confidence=confidence, iou=iou)
+        pipeline.set_thresholds(confidence=confidence, iou=iou)
 
-        result = await run_in_threadpool(pipeline.process_frame, frame)
+        result = await run_in_threadpool(pipeline.process_frame, frame, camera_id)
         return result.to_dict()
 
     except HTTPException:
         raise
+    except RuntimeError as exc:
+        logger.warning("CV model unavailable: %s", exc)
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from exc
     except Exception as exc:
         logger.exception("CV inference failed")
         raise HTTPException(

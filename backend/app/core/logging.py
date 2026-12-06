@@ -3,9 +3,9 @@
 # ==============================================================================
 
 import logging
+import os
 import sys
 from logging.handlers import RotatingFileHandler
-import os
 from backend.app.core.config import settings
 
 
@@ -40,7 +40,7 @@ def setup_logger(name: str) -> logging.Logger:
 
         file_handler = RotatingFileHandler(
             settings.LOG_FILE_PATH,
-            maxBytes=10 * 1024 * 1024, # 10 Megabytes rotating limit
+            maxBytes=10 * 1024 * 1024,  # 10 Megabytes rotating limit
             backupCount=5
         )
         file_handler.setFormatter(dev_format)

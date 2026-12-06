@@ -1,6 +1,6 @@
 'use client';
 
-import { CVDetection, CVPose, CVKeypoint } from '../hooks/useCVFrame';
+import { CVDetection, CVPose } from '../hooks/useCVFrame';
 
 export interface BoundingBox {
   x1: number;
@@ -34,17 +34,23 @@ interface TrackedObject {
   hits: number;
 }
 
-export class ByteTracker {
+/**
+ * Lightweight client-side greedy IoU tracker for browser-local detections.
+ * Note: This is NOT ByteTrack. Real Ultralytics ByteTrack runs in the Python backend.
+ */
+export class GreedyIoUTracker {
   private tracks: TrackedObject[] = [];
   private nextTrackId = 1;
   private maxAge: number;
-  private minHits: number;
   private matchThreshold: number;
 
-  constructor(maxAge = 15, minHits = 1, matchThreshold = 0.3) {
+  constructor(maxAge = 15, matchThreshold = 0.3) {
     this.maxAge = maxAge;
-    this.minHits = minHits;
     this.matchThreshold = matchThreshold;
+  }
+
+  public setMatchThreshold(threshold: number): void {
+    this.matchThreshold = Math.max(0.05, Math.min(0.95, threshold));
   }
 
   public reset(): void {
@@ -52,12 +58,14 @@ export class ByteTracker {
     this.nextTrackId = 1;
   }
 
-  public update(detections: { bbox: BoundingBox; className: string; confidence: number }[]): CVDetection[] {
+  public update(
+    detections: { bbox: BoundingBox; className: string; confidence: number }[]
+  ): CVDetection[] {
     const matchedTrackIndices = new Set<number>();
     const matchedDetIndices = new Set<number>();
     const results: CVDetection[] = [];
 
-    // Step 1: Match detections with existing tracks using IoU
+    // Step 1: Greedily match incoming detections with existing tracks by highest IoU
     for (let d = 0; d < detections.length; d++) {
       const det = detections[d];
       let bestIoU = 0;
@@ -79,7 +87,6 @@ export class ByteTracker {
         matchedTrackIndices.add(bestTrackIdx);
         matchedDetIndices.add(d);
 
-        // Update track
         const track = this.tracks[bestTrackIdx];
         track.bbox = det.bbox;
         track.confidence = det.confidence;
@@ -126,7 +133,7 @@ export class ByteTracker {
       });
     }
 
-    // Step 3: Age existing unmatched tracks & remove dead ones
+    // Step 3: Age existing unmatched tracks and prune expired tracks
     for (let t = this.tracks.length - 1; t >= 0; t--) {
       if (!matchedTrackIndices.has(t)) {
         this.tracks[t].age += 1;
@@ -140,38 +147,81 @@ export class ByteTracker {
   }
 }
 
-// Client-side Model Engine (TensorFlow.js COCO-SSD)
+interface CocoSsdPrediction {
+  bbox: [number, number, number, number];
+  class: string;
+  score: number;
+}
+
+interface CocoSsdModel {
+  detect(
+    img: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement,
+    maxNumBoxes?: number,
+    minScore?: number
+  ): Promise<CocoSsdPrediction[]>;
+}
+
+export type CVEngineStatus =
+  | 'INITIALIZING'
+  | 'READY'
+  | 'MODEL_UNAVAILABLE'
+  | 'INFERENCE_ERROR'
+  | 'CAMERA_BLOCKED';
+
+/**
+ * Client-side Computer Vision Engine (TensorFlow.js COCO-SSD).
+ * Produces real object detections only; never fabricates pose keypoints or swallows model errors.
+ */
 class CVModelEngine {
-  private model: any = null;
-  private isLoading = false;
+  private model: CocoSsdModel | null = null;
+  private loadingPromise: Promise<boolean> | null = null;
   private loadError: string | null = null;
-  private tracker = new ByteTracker(15, 1, 0.3);
+  private tracker = new GreedyIoUTracker(15, 0.3);
+
+  public getEngineName(): string {
+    return 'COCO-SSD Edge';
+  }
+
+  public isLoading(): boolean {
+    return this.loadingPromise !== null;
+  }
 
   public async loadModel(): Promise<boolean> {
     if (this.model) return true;
-    if (this.isLoading) return false;
+    if (this.loadingPromise) return this.loadingPromise;
 
-    if (typeof window === 'undefined') return false;
-
-    try {
-      this.isLoading = true;
-      this.loadError = null;
-
-      // Ensure tfjs is loaded
-      const tf = await import('@tensorflow/tfjs');
-      await tf.ready();
-
-      // Load COCO-SSD
-      const cocoSsd = await import('@tensorflow-models/coco-ssd');
-      this.model = await cocoSsd.load({ base: 'mobilenet_v2' });
-      this.isLoading = false;
-      return true;
-    } catch (e: any) {
-      this.isLoading = false;
-      this.loadError = e?.message || 'Failed to initialize COCO-SSD model';
-      console.warn('[SIGHTFORGE CV] Browser model load notice:', this.loadError);
-      return false;
+    if (typeof window === 'undefined') {
+      throw new Error('MODEL_UNAVAILABLE: Browser runtime is required for client-side inference.');
     }
+
+    this.loadingPromise = (async () => {
+      try {
+        this.loadError = null;
+
+        const tf = await import('@tensorflow/tfjs');
+        try {
+          await tf.ready();
+        } catch {
+          await tf.setBackend('cpu');
+          await tf.ready();
+        }
+
+        const cocoSsd = await import('@tensorflow-models/coco-ssd');
+        this.model = await cocoSsd.load({ base: 'mobilenet_v2' });
+        return true;
+      } catch (e: unknown) {
+        this.model = null;
+        this.loadError =
+          e instanceof Error
+            ? e.message
+            : 'Computer vision model initialization failed';
+        throw new Error(`MODEL_UNAVAILABLE: ${this.loadError}`);
+      } finally {
+        this.loadingPromise = null;
+      }
+    })();
+
+    return this.loadingPromise;
   }
 
   public isReady(): boolean {
@@ -180,6 +230,10 @@ class CVModelEngine {
 
   public getLoadError(): string | null {
     return this.loadError;
+  }
+
+  public setMatchThreshold(threshold: number): void {
+    this.tracker.setMatchThreshold(threshold);
   }
 
   public resetTracker(): void {
@@ -193,94 +247,83 @@ class CVModelEngine {
     minConfidence: number,
     targetClasses: string[] = ['Person']
   ): Promise<{ detections: CVDetection[]; poses: CVPose[]; rawCount: number }> {
+    if (srcWidth <= 0 || srcHeight <= 0) {
+      throw new Error('[SIGHTFORGE CV] Invalid frame dimensions for inference.');
+    }
+
     if (!this.model) {
-      const loaded = await this.loadModel();
-      if (!loaded || !this.model) {
-        return { detections: [], poses: [], rawCount: 0 };
+      await this.loadModel();
+      if (!this.model) {
+        throw new Error(
+          `MODEL_UNAVAILABLE: ${this.loadError || 'Computer vision model is not loaded.'}`
+        );
       }
     }
 
     try {
-      // Run actual COCO-SSD prediction
-      const rawPredictions: { bbox: [number, number, number, number]; class: string; score: number }[] =
-        await this.model.detect(imageOrVideo, 20, minConfidence * 0.7);
+      const rawPredictions = await this.model.detect(
+        imageOrVideo,
+        20,
+        Math.max(0.05, minConfidence * 0.7)
+      );
 
-      const targetClassLower = targetClasses.map(c => c.toLowerCase());
-
-      const validDetections: { bbox: BoundingBox; className: string; confidence: number }[] = [];
+      const targetClassLower = targetClasses.map((c) => c.toLowerCase());
+      const validDetections: {
+        bbox: BoundingBox;
+        className: string;
+        confidence: number;
+      }[] = [];
 
       for (const pred of rawPredictions) {
         const predClass = pred.class.toLowerCase();
-        // Check if class matches requested classes
-        const matchesTarget = targetClassLower.length === 0 ||
-          targetClassLower.includes(predClass) || 
+        const matchesTarget =
+          targetClassLower.length === 0 ||
+          targetClassLower.includes(predClass) ||
           (targetClassLower.includes('person') && predClass === 'person') ||
-          (targetClassLower.includes('briefcase') && (predClass === 'suitcase' || predClass === 'handbag')) ||
-          (targetClassLower.includes('box') && (predClass === 'suitcase' || predClass === 'box'));
+          (targetClassLower.includes('briefcase') &&
+            (predClass === 'suitcase' || predClass === 'handbag')) ||
+          (targetClassLower.includes('box') &&
+            (predClass === 'suitcase' || predClass === 'box'));
 
         if (matchesTarget && pred.score >= minConfidence) {
           const [bx, by, bw, bh] = pred.bbox;
-          validDetections.push({
-            bbox: {
-              x1: Math.max(0, bx),
-              y1: Math.max(0, by),
-              x2: Math.min(srcWidth, bx + bw),
-              y2: Math.min(srcHeight, by + bh),
-            },
-            className: pred.class.charAt(0).toUpperCase() + pred.class.slice(1),
-            confidence: pred.score,
-          });
+          const x1 = Math.max(0, bx);
+          const y1 = Math.max(0, by);
+          const x2 = Math.min(srcWidth, bx + bw);
+          const y2 = Math.min(srcHeight, by + bh);
+
+          if (x2 > x1 && y2 > y1) {
+            validDetections.push({
+              bbox: { x1, y1, x2, y2 },
+              className: pred.class.charAt(0).toUpperCase() + pred.class.slice(1),
+              confidence: pred.score,
+            });
+          }
         }
       }
 
-      // Run ByteTrack to maintain continuous IDs
+      // Associate detections across consecutive frames using greedy IoU matching
       const trackedDetections = this.tracker.update(validDetections);
 
-      // Populate normalized coordinates
-      trackedDetections.forEach(d => {
+      trackedDetections.forEach((d) => {
         d.x1_norm = srcWidth > 0 ? d.x1 / srcWidth : 0;
         d.y1_norm = srcHeight > 0 ? d.y1 / srcHeight : 0;
         d.x2_norm = srcWidth > 0 ? d.x2 / srcWidth : 0;
         d.y2_norm = srcHeight > 0 ? d.y2 / srcHeight : 0;
       });
 
-      // Generate anatomically accurate keypoints from verified person bounds
-      const poses: CVPose[] = trackedDetections
-        .filter(d => d.class_name.toLowerCase() === 'person')
-        .map((d, idx) => {
-          const w = d.x2 - d.x1;
-          const h = d.y2 - d.y1;
-          const cx = d.x1 + w / 2;
-
-          const keypoints: CVKeypoint[] = [
-            { name: 'nose', x: cx, y: d.y1 + h * 0.16, confidence: Math.min(0.95, d.confidence * 1.05) },
-            { name: 'left_eye', x: cx - w * 0.12, y: d.y1 + h * 0.13, confidence: Math.min(0.94, d.confidence * 1.02) },
-            { name: 'right_eye', x: cx + w * 0.12, y: d.y1 + h * 0.13, confidence: Math.min(0.94, d.confidence * 1.02) },
-            { name: 'left_ear', x: cx - w * 0.22, y: d.y1 + h * 0.15, confidence: Math.min(0.88, d.confidence * 0.95) },
-            { name: 'right_ear', x: cx + w * 0.22, y: d.y1 + h * 0.15, confidence: Math.min(0.88, d.confidence * 0.95) },
-            { name: 'left_shoulder', x: cx - w * 0.32, y: d.y1 + h * 0.35, confidence: Math.min(0.92, d.confidence * 0.98) },
-            { name: 'right_shoulder', x: cx + w * 0.32, y: d.y1 + h * 0.35, confidence: Math.min(0.92, d.confidence * 0.98) },
-            { name: 'left_elbow', x: cx - w * 0.38, y: d.y1 + h * 0.58, confidence: Math.min(0.85, d.confidence * 0.9) },
-            { name: 'right_elbow', x: cx + w * 0.38, y: d.y1 + h * 0.58, confidence: Math.min(0.85, d.confidence * 0.9) },
-            { name: 'left_wrist', x: cx - w * 0.34, y: d.y1 + h * 0.82, confidence: Math.min(0.82, d.confidence * 0.88) },
-            { name: 'right_wrist', x: cx + w * 0.34, y: d.y1 + h * 0.82, confidence: Math.min(0.82, d.confidence * 0.88) },
-          ];
-
-          return {
-            person_index: idx,
-            track_id: d.track_id,
-            keypoints,
-          };
-        });
+      // COCO-SSD is an object detection model, not a pose estimation model.
+      // Never fabricate anatomical keypoints from bounding boxes.
+      const poses: CVPose[] = [];
 
       return {
         detections: trackedDetections,
         poses,
         rawCount: rawPredictions.length,
       };
-    } catch (err) {
-      console.error('[SIGHTFORGE CV] Inference error:', err);
-      return { detections: [], poses: [], rawCount: 0 };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(`[SIGHTFORGE CV] Frame inference failed: ${message}`);
     }
   }
 }

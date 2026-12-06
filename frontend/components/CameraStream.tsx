@@ -12,6 +12,7 @@ import { BRAND } from '../config/brand';
 import { DetectionOverlay } from './DetectionOverlay';
 import CVDebugPanel from './CVDebugPanel';
 import { useCVFrame, CVDetection, CVPose, CVKeypoint } from '../hooks/useCVFrame';
+import { useCamera } from '../hooks/useCamera';
 import { cvEngine } from '../utils/cvEngine';
 
 export const CLASS_COLORS: Record<string, string> = {
@@ -76,7 +77,7 @@ export default function CameraStream({
       resolution: '1280x720',
       fps: 30,
       bitrate: '3200 kbps',
-      device_status: 'online',
+      device_status: 'standby',
       gpu_allocated: 'Client Video Device',
       active_tracks: 0,
       classes: ['Person'],
@@ -144,7 +145,7 @@ export default function CameraStream({
     }
   ]);
 
-  const [selectedCam, setSelectedCam] = useState<CameraData>(cameras[0]);
+  const [selectedCam, setSelectedCam] = useState<CameraData>(cameras[1]);
   const [cameraSearch, setCameraSearch] = useState('');
   const [isPlaying, setIsPlaying] = useState(true);
   const [showAnnotations, setShowAnnotations] = useState(true);
@@ -178,12 +179,20 @@ export default function CameraStream({
   const [newCamRtsp, setNewCamRtsp] = useState('');
   const [newCamLocation, setNewCamLocation] = useState('');
 
+  // Single source of truth for local hardware camera access
+  const {
+    videoRef: webcamVideoRef,
+    status: cameraStatus,
+    error: cameraError,
+    dimensions: cameraDimensions,
+    isEmbeddedIframe,
+    startCamera,
+    stopCamera,
+  } = useCamera();
+
   // Video & Canvas Refs
   const videoStageRef = useRef<HTMLDivElement>(null);
-  const webcamVideoRef = useRef<HTMLVideoElement>(null);
   const feedImgRef = useRef<HTMLImageElement>(null);
-  const webcamStreamRef = useRef<MediaStream | null>(null);
-  const [webcamStream, setWebcamStream] = useState<MediaStream | null>(null);
   const frameIdCounter = useRef<number>(1000);
   const prevPersonCountRef = useRef<number>(0);
 
@@ -209,57 +218,29 @@ export default function CameraStream({
     return () => observer.disconnect();
   }, []);
 
-  // When switching camera, reset frame state immediately (Zero ghost carryover)
+  // When switching camera, release local camera tracks and reset frame state immediately (Zero ghost carryover)
   const handleSelectCamera = (cam: CameraData) => {
+    if (selectedCam.id === 'CAM-WEBCAM' && cam.id !== 'CAM-WEBCAM') {
+      stopCamera();
+    }
     resetFrame();
     cvEngine.resetTracker();
+    prevPersonCountRef.current = 0;
     setSelectedCam(cam);
     if (onSelectCameraId) onSelectCameraId(cam.id);
   };
 
-  // Webcam stream management
+  // Sync webcam dimensions when connected
   useEffect(() => {
-    if (selectedCam?.id === 'CAM-WEBCAM') {
-      navigator.mediaDevices?.getUserMedia({ 
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } } 
-      })
-        .then((stream) => {
-          webcamStreamRef.current = stream;
-          setWebcamStream(stream);
-          if (webcamVideoRef.current) {
-            webcamVideoRef.current.srcObject = stream;
-            webcamVideoRef.current.onloadedmetadata = () => {
-              if (webcamVideoRef.current) {
-                setSourceDimensions({
-                  width: webcamVideoRef.current.videoWidth || 1280,
-                  height: webcamVideoRef.current.videoHeight || 720
-                });
-              }
-            };
-          }
-        })
-        .catch((err) => {
-          console.error("Webcam hardware access error:", err);
-        });
-
-      return () => {
-        if (webcamStreamRef.current) {
-          webcamStreamRef.current.getTracks().forEach(t => t.stop());
-          webcamStreamRef.current = null;
-        }
-        setWebcamStream(null);
+    if (selectedCam.id === 'CAM-WEBCAM') {
+      if (cameraStatus === 'connected' && cameraDimensions) {
+        setSourceDimensions(cameraDimensions);
+      } else {
         resetFrame();
-      };
-    } else {
-      setSourceDimensions({ width: 1920, height: 1080 });
+        prevPersonCountRef.current = 0;
+      }
     }
-  }, [selectedCam?.id, resetFrame]);
-
-  useEffect(() => {
-    if (webcamVideoRef.current && webcamStream) {
-      webcamVideoRef.current.srcObject = webcamStream;
-    }
-  }, [webcamStream]);
+  }, [selectedCam.id, cameraStatus, cameraDimensions, resetFrame]);
 
   // Recording timer
   useEffect(() => {
@@ -276,8 +257,15 @@ export default function CameraStream({
 
   // Real-time Computer Vision Processing Loop with Real Neural Network Detector
   useEffect(() => {
-    if (!isPlaying || !selectedCam || selectedCam.device_status === 'offline') {
+    const isWebcam = selectedCam?.id === 'CAM-WEBCAM';
+    if (
+      !isPlaying ||
+      !selectedCam ||
+      selectedCam.device_status === 'offline' ||
+      (isWebcam && cameraStatus !== 'connected')
+    ) {
       resetFrame();
+      prevPersonCountRef.current = 0;
       return;
     }
 
@@ -287,15 +275,20 @@ export default function CameraStream({
     const tick = async () => {
       if (!active) return;
 
-      const isWebcam = selectedCam.id === 'CAM-WEBCAM';
       const t0 = performance.now();
       const currentFrameId = ++frameIdCounter.current;
 
       try {
-        if (isWebcam && webcamVideoRef.current && webcamVideoRef.current.readyState >= 2) {
+        if (
+          isWebcam &&
+          webcamVideoRef.current &&
+          webcamVideoRef.current.readyState >= 2 &&
+          webcamVideoRef.current.videoWidth > 0 &&
+          webcamVideoRef.current.videoHeight > 0
+        ) {
           const video = webcamVideoRef.current;
-          const srcW = video.videoWidth || 1280;
-          const srcH = video.videoHeight || 720;
+          const srcW = video.videoWidth;
+          const srcH = video.videoHeight;
 
           const { detections: realDetections, poses: realPoses } = await cvEngine.detectFrame(
             video,
@@ -342,10 +335,16 @@ export default function CameraStream({
           }
           prevPersonCountRef.current = realPersonCount;
           setLiveLatency(inferenceTime);
-        } else if (!isWebcam && feedImgRef.current && feedImgRef.current.complete) {
+        } else if (
+          !isWebcam &&
+          feedImgRef.current &&
+          feedImgRef.current.complete &&
+          feedImgRef.current.naturalWidth > 0 &&
+          feedImgRef.current.naturalHeight > 0
+        ) {
           const img = feedImgRef.current;
-          const srcW = img.naturalWidth || 1920;
-          const srcH = img.naturalHeight || 1080;
+          const srcW = img.naturalWidth;
+          const srcH = img.naturalHeight;
 
           const { detections: realDetections, poses: realPoses } = await cvEngine.detectFrame(
             img,
@@ -379,40 +378,25 @@ export default function CameraStream({
 
           prevPersonCountRef.current = realPersonCount;
           setLiveLatency(inferenceTime);
-        } else {
-          // Camera feed not ready yet or standby
-          receiveFrame({
-            frame_id: currentFrameId,
-            timestamp: Date.now(),
-            frame_width: 1280,
-            frame_height: 720,
-            detections: [],
-            poses: [],
-            faces: [],
-            person_count: 0,
-            tracked_person_count: 0,
-            inference_ms: 0,
-          });
-          prevPersonCountRef.current = 0;
         }
       } catch (err) {
-        console.error("Frame CV processing error:", err);
+        console.warn('[SIGHTFORGE] Frame CV processing skipped:', err);
       }
 
       if (active) {
-        const interval = Math.max(30, 1000 / (selectedCam?.fps || 30));
+        const interval = Math.max(120, 1000 / (selectedCam?.fps || 30));
         timerId = setTimeout(tick, interval);
       }
     };
 
-    // Kick off real inference loop
+    // Kick off real inference loop only when feed is ready
     timerId = setTimeout(tick, 50);
 
     return () => {
       active = false;
       if (timerId) clearTimeout(timerId);
     };
-  }, [isPlaying, selectedCam, confidenceThreshold, iouThreshold, selectedClasses, receiveFrame, resetFrame]);
+  }, [isPlaying, selectedCam, cameraStatus, confidenceThreshold, iouThreshold, selectedClasses, receiveFrame, resetFrame, webcamVideoRef]);
 
   // Snapshot handler
   const handleSnapshot = () => {
@@ -540,25 +524,94 @@ export default function CameraStream({
           >
             {/* Live Camera Feed / Video Element */}
             {selectedCam.id === 'CAM-WEBCAM' ? (
-              <video
-                ref={webcamVideoRef}
-                autoPlay
-                muted
-                playsInline
-                className="absolute inset-0 w-full h-full object-contain"
-              />
+              <>
+                <video
+                  ref={webcamVideoRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  className="absolute inset-0 w-full h-full object-contain bg-[#181818]"
+                />
+                {cameraStatus !== 'connected' && (
+                  <div className="absolute inset-0 z-30 flex flex-col items-center justify-center p-6 text-center bg-[#181818]/95 text-white">
+                    <div className="w-11 h-11 rounded-full bg-[#E7B900]/15 border border-[#E7B900]/40 flex items-center justify-center text-[#E7B900] mb-3">
+                      <Camera size={20} />
+                    </div>
+                    <h3 className="text-sm font-semibold text-white">
+                      {cameraStatus === 'requesting'
+                        ? 'Connecting to camera...'
+                        : cameraStatus === 'denied'
+                        ? 'Camera permission denied'
+                        : cameraStatus === 'unavailable'
+                        ? 'Camera unavailable'
+                        : cameraStatus === 'error'
+                        ? 'Camera connection error'
+                        : 'Camera not connected'}
+                    </h3>
+                    {cameraError ? (
+                      <p role="alert" className="text-xs text-[#F4C7C7] max-w-md mt-2 leading-relaxed">
+                        {cameraError}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-white/70 max-w-md mt-2 leading-relaxed">
+                        Click Allow Camera below to grant browser webcam permission and start live computer vision inference.
+                      </p>
+                    )}
+                    {isEmbeddedIframe && cameraStatus === 'denied' && (
+                      <p className="text-[11px] text-white/55 max-w-md mt-1.5 leading-relaxed">
+                        Running inside an embedded preview iframe. If your browser or preview host restricts embedded camera delegation, test on the standalone HTTPS deployment URL.
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4">
+                      <button
+                        type="button"
+                        onClick={startCamera}
+                        disabled={cameraStatus === 'requesting'}
+                        className="min-h-[40px] px-4 py-2 rounded-lg bg-[#E7B900] hover:bg-[#D4A800] disabled:opacity-60 disabled:cursor-wait text-[#171717] font-semibold text-xs transition-colors"
+                      >
+                        {cameraStatus === 'requesting'
+                          ? 'Requesting permission...'
+                          : cameraStatus === 'idle'
+                          ? 'Allow Camera'
+                          : 'Allow / Retry Camera'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const fallback = cameras.find((c) => c.id !== 'CAM-WEBCAM');
+                          if (fallback) handleSelectCamera(fallback);
+                        }}
+                        className="min-h-[40px] px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium text-xs border border-white/15 transition-colors"
+                      >
+                        Switch to Network Feed
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             ) : (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 ref={feedImgRef}
                 src={selectedCam.feed_url}
                 alt={selectedCam.name}
                 crossOrigin="anonymous"
+                referrerPolicy="no-referrer"
+                onLoad={(e) => {
+                  const target = e.currentTarget;
+                  if (target.naturalWidth && target.naturalHeight) {
+                    setSourceDimensions({
+                      width: target.naturalWidth,
+                      height: target.naturalHeight,
+                    });
+                  }
+                }}
                 className="absolute inset-0 w-full h-full object-cover"
               />
             )}
 
             {/* Computer Vision Detection & Pose Canvas Overlay */}
-            {showAnnotations && (
+            {showAnnotations && (selectedCam.id !== 'CAM-WEBCAM' || cameraStatus === 'connected') && (
               <DetectionOverlay
                 videoRef={webcamVideoRef}
                 detections={detections}
@@ -577,19 +630,49 @@ export default function CameraStream({
 
             {/* Watermark / Telemetry Badge Overlay (Top Left) */}
             <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-xs border border-[#D9DCD5] rounded-md px-2.5 py-1 text-[11px] font-semibold text-[#1B1D1A] flex items-center gap-2 shadow-xs pointer-events-none">
-              <span className="w-2 h-2 rounded-full bg-[#3F8F5B] animate-pulse" />
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  selectedCam.id === 'CAM-WEBCAM' && cameraStatus !== 'connected'
+                    ? 'bg-[#D96B83]'
+                    : 'bg-[#3F8F5B] animate-pulse'
+                }`}
+              />
               <span>{selectedCam.name}</span>
             </div>
 
+            {selectedCam.id === 'CAM-WEBCAM' && cameraStatus === 'connected' && (
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-md bg-white text-[#1B1D1A] hover:bg-[#F2F3EF] border border-[#D9DCD5] text-[11px] font-semibold shadow-xs transition-colors"
+              >
+                Stop Camera
+              </button>
+            )}
+
             {/* Live Telemetry Overlay (Bottom Left) */}
             <div className="absolute bottom-3 left-3 bg-white/90 backdrop-blur-xs border border-[#D9DCD5] rounded-md px-2.5 py-1 text-[11px] font-medium text-[#1B1D1A] flex items-center gap-3 shadow-xs pointer-events-none">
-              <span>{liveFps} FPS</span>
-              <span className="text-[#D9DCD5]">|</span>
-              <span>{liveLatency} ms</span>
-              <span className="text-[#D9DCD5]">|</span>
-              <span className={personCount > 0 ? 'text-[#3F8F5B] font-semibold' : 'text-[#747A73]'}>
-                {personCount} {personCount === 1 ? 'person' : 'people'}
-              </span>
+              {selectedCam.id === 'CAM-WEBCAM' && cameraStatus !== 'connected' ? (
+                <span className="text-[#D96B83] font-semibold">
+                  {cameraStatus === 'denied'
+                    ? 'Permission denied'
+                    : cameraStatus === 'unavailable'
+                    ? 'Camera unavailable'
+                    : cameraStatus === 'requesting'
+                    ? 'Connecting...'
+                    : 'Camera not connected'}
+                </span>
+              ) : (
+                <>
+                  <span>{liveFps} FPS</span>
+                  <span className="text-[#D9DCD5]">|</span>
+                  <span>{liveLatency} ms</span>
+                  <span className="text-[#D9DCD5]">|</span>
+                  <span className={personCount > 0 ? 'text-[#3F8F5B] font-semibold' : 'text-[#747A73]'}>
+                    {personCount} {personCount === 1 ? 'person' : 'people'}
+                  </span>
+                </>
+              )}
             </div>
 
             {/* Recording Indicator */}

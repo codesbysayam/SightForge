@@ -1,10 +1,8 @@
-version: '3.8'
-
 services:
-  # High-Security reverse proxy Nginx ingress
+  # Reverse proxy Nginx ingress
   nginx:
     image: nginx:alpine
-    container_name: visiontrack-nginx
+    container_name: sightforge-nginx
     restart: always
     ports:
       - "80:80"
@@ -14,22 +12,22 @@ services:
       - frontend
       - backend
     networks:
-      - visiontrack_network
+      - sightforge_network
 
   # Database persistence layer
   db:
     image: postgres:15-alpine
-    container_name: visiontrack-db-prod
+    container_name: sightforge-db-prod
     restart: always
     shm_size: 1g
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-visiontrack_admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secure_database_password_here}
-      POSTGRES_DB: ${POSTGRES_DB:-visiontrack}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required in production}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in production}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required in production}
     volumes:
       - postgres_data_prod:/var/lib/postgresql/data
     networks:
-      - visiontrack_network
+      - sightforge_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
@@ -41,14 +39,18 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile.backend
-    container_name: visiontrack-backend-prod
+    container_name: sightforge-backend-prod
     restart: always
     environment:
-      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-visiontrack_admin}:${POSTGRES_PASSWORD:-secure_database_password_here}@db:5432/${POSTGRES_DB:-visiontrack}
-      - SECRET_KEY=${SECRET_KEY}
-      - FRONTEND_URL=${FRONTEND_URL:-http://localhost}
+      - DATABASE_URL=${DATABASE_URL:?DATABASE_URL is required in production}
+      - POSTGRES_USER=${POSTGRES_USER:?POSTGRES_USER is required in production}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in production}
+      - POSTGRES_DB=${POSTGRES_DB:?POSTGRES_DB is required in production}
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is required in production}
+      - FRONTEND_URL=${FRONTEND_URL:?FRONTEND_URL is required in production}
       - LOG_LEVEL=${LOG_LEVEL:-WARNING}
       - APP_ENV=production
+      - DEBUG=false
     volumes:
       - ../backend/logs:/app/logs
       - ../data/storage:/app/data/storage
@@ -56,26 +58,19 @@ services:
       db:
         condition: service_healthy
     networks:
-      - visiontrack_network
+      - sightforge_network
 
-  # AI GPU Realtime Stream Inference Engine
+  # AI Realtime Stream Inference Engine (overlay docker/docker-compose.gpu.yml on NVIDIA GPU nodes)
   ai_engine:
     build:
       context: ..
       dockerfile: docker/Dockerfile.ai
-    container_name: visiontrack-ai-engine-prod
+    container_name: sightforge-ai-engine-prod
     restart: always
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
     environment:
       - BACKEND_URL=http://backend:8000/api/v1
       - YOLO_MODEL_NAME=${YOLO_MODEL_NAME:-yolov8n.pt}
-      - CV_DEVICE=${CV_DEVICE:-cuda}
+      - CV_DEVICE=${CV_DEVICE:-auto}
       - LOG_LEVEL=${LOG_LEVEL:-WARNING}
     volumes:
       - ../ai_engine/weights:/app/ai_engine/weights
@@ -83,26 +78,26 @@ services:
     depends_on:
       - backend
     networks:
-      - visiontrack_network
+      - sightforge_network
 
-  # Next.js Client standalone UI
+  # Next.js Client standalone UI (Root Application)
   frontend:
     build:
       context: ..
       dockerfile: docker/Dockerfile.frontend
-    container_name: visiontrack-frontend-prod
+    container_name: sightforge-frontend-prod
     restart: always
     environment:
-      - NEXT_PUBLIC_BACKEND_URL=http://backend:8000/api/v1
+      - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL:-/api/v1}
     depends_on:
       - backend
     networks:
-      - visiontrack_network
+      - sightforge_network
 
 volumes:
   postgres_data_prod:
     driver: local
 
 networks:
-  visiontrack_network:
+  sightforge_network:
     driver: bridge

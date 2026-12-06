@@ -1,4 +1,4 @@
-from typing import List, Optional, Any
+from typing import Any, List, Optional
 import numpy as np
 from .schemas import Keypoint, PersonPose
 
@@ -22,6 +22,7 @@ COCO_KEYPOINTS = [
     "right_ankle",
 ]
 
+
 class PoseDetector:
     def __init__(
         self,
@@ -30,7 +31,7 @@ class PoseDetector:
         iou: float = 0.45,
         keypoint_confidence: float = 0.35,
         device: str = "auto",
-    ):
+    ) -> None:
         self.model_path = model_path
         self.confidence = confidence
         self.iou = iou
@@ -38,10 +39,11 @@ class PoseDetector:
         self.device = device
         self.model: Optional[Any] = None
         self.is_loaded = False
+        self.load_error: Optional[str] = None
 
         self._load_model()
 
-    def _load_model(self):
+    def _load_model(self) -> None:
         try:
             if self.device == "auto":
                 try:
@@ -58,18 +60,41 @@ class PoseDetector:
             from ultralytics import YOLO
             self.model = YOLO(self.model_path)
             self.is_loaded = True
+            self.load_error = None
             print("=" * 60)
             print("SIGHTFORGE POSE DETECTOR INITIALIZED")
             print(f"Pose Model: {self.model_path}")
             print(f"Keypoint Confidence: {self.keypoint_confidence}")
             print("=" * 60)
         except Exception as e:
-            print(f"[SIGHTFORGE CV] Pose model load note: {e}")
+            self.load_error = str(e)
+            print(f"[SIGHTFORGE CV] Pose model load error: {e}")
             self.is_loaded = False
 
+    def is_ready(self) -> bool:
+        """Returns True if pose estimation model is loaded."""
+        return self.is_loaded and self.model is not None
+
+    def set_thresholds(
+        self,
+        confidence: float,
+        iou: float,
+        keypoint_confidence: Optional[float] = None,
+    ) -> None:
+        self.confidence = confidence
+        self.iou = iou
+        if keypoint_confidence is not None:
+            self.keypoint_confidence = keypoint_confidence
+
     def detect(self, frame: np.ndarray) -> List[PersonPose]:
-        if frame is None or frame.size == 0 or not self.is_loaded or self.model is None:
+        if frame is None or frame.size == 0:
             return []
+
+        if not self.is_loaded or self.model is None:
+            raise RuntimeError(
+                f"MODEL_UNAVAILABLE: Pose estimation model '{self.model_path}' is not loaded "
+                f"({self.load_error or 'weights unavailable'})."
+            )
 
         results = self.model.predict(
             source=frame,

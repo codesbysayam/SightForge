@@ -1,6 +1,10 @@
-# backend/ai/detection.py
+# ==============================================================================
+# detection.py - Person Detection Service
+# ==============================================================================
+
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import Any, List, Optional
+
 
 @dataclass
 class Detection:
@@ -13,6 +17,7 @@ class Detection:
     y2: float
     track_id: Optional[int] = None
 
+
 class PersonDetector:
     PERSON_CLASS_ID = 0
 
@@ -22,14 +27,14 @@ class PersonDetector:
         confidence: float = 0.35,
         iou: float = 0.45,
         device: str = "auto",
-    ):
+    ) -> None:
         self.model_path = model_path
         self.confidence = confidence
         self.iou = iou
         self.device = device
-        self._model = None
+        self._model: Optional[Any] = None
 
-    def _get_model(self):
+    def _get_model(self) -> Optional[Any]:
         if self._model is None:
             try:
                 from ultralytics import YOLO
@@ -38,7 +43,11 @@ class PersonDetector:
                 self._model = None
         return self._model
 
-    def detect(self, frame) -> List[Detection]:
+    def is_model_ready(self) -> bool:
+        """Returns True if the underlying detector weights are compiled and ready."""
+        return self._get_model() is not None
+
+    def detect(self, frame: Any) -> List[Detection]:
         model = self._get_model()
         if model is None:
             return []

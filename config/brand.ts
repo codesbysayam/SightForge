@@ -1,7 +1,11 @@
+import { APP_CONFIG } from './env';
+
 export const BRAND = {
-  name: 'SIGHTFORGE',
+  name: APP_CONFIG.appName,
+  shortName: APP_CONFIG.appName,
+  descriptor: 'Real-Time Computer Vision Platform',
   tagline: 'Intelligent Vision & Multi-Camera Edge Platform',
-  version: '2.4.0',
+  version: APP_CONFIG.appVersion,
   colors: {
     primary: '#E7B900',      // Warm Industrial Amber
     primaryDark: '#D4A800',

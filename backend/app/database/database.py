@@ -2,8 +2,7 @@
 # database.py - Enterprise SQLAlchemy Engine & Connection Pool Orchestration
 # ==============================================================================
 
-from typing import Generator
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 from backend.app.core.config import settings
 from backend.app.core.logging import setup_logger
@@ -17,8 +16,8 @@ engine = create_engine(
     max_overflow=settings.DB_MAX_OVERFLOW,
     pool_recycle=settings.DB_POOL_RECYCLE,
     pool_timeout=settings.DB_POOL_TIMEOUT,
-    pool_pre_ping=True, # Active connection liveness checks before serving transactions
-    echo=False          # Turn true only during manual developer diagnostics to prevent log bloat
+    pool_pre_ping=True,  # Active connection liveness checks before serving transactions
+    echo=False           # Turn true only during manual developer diagnostics to prevent log bloat
 )
 
 # Declarative Session Factory
@@ -40,7 +39,7 @@ def verify_database_connection() -> bool:
     try:
         # Obtain a direct connection from the pool and issue light query
         with engine.connect() as conn:
-            conn.execute("SELECT 1")
+            conn.execute(text("SELECT 1"))
         logger.info("Successfully established active connection pool with database instance.")
         return True
     except Exception as e:

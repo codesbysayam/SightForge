@@ -92,7 +92,7 @@ class AWSS3Storage(IStorage):
     """
     def __init__(self, bucket_name: str = "") -> None:
         self.bucket_name = bucket_name or os.getenv("AWS_S3_BUCKET", "visiontrack-s3")
-        self._s3_client = None
+        self._s3_client: Optional[Any] = None
         self._connect()
 
     def _connect(self) -> None:
@@ -154,8 +154,8 @@ class GoogleCloudStorage(IStorage):
     """
     def __init__(self, bucket_name: str = "") -> None:
         self.bucket_name = bucket_name or os.getenv("GCS_BUCKET", "visiontrack-gcs")
-        self._gcs_client = None
-        self._bucket = None
+        self._gcs_client: Optional[Any] = None
+        self._bucket: Optional[Any] = None
         self._connect()
 
     def _connect(self) -> None:
@@ -221,7 +221,8 @@ class AzureBlobStorage(IStorage):
     """
     def __init__(self, container_name: str = "") -> None:
         self.container_name = container_name or os.getenv("AZURE_CONTAINER", "visiontrack-container")
-        self._container_client = None
+        self._blob_service: Optional[Any] = None
+        self._container_client: Optional[Any] = None
         self._connect()
 
     def _connect(self) -> None:

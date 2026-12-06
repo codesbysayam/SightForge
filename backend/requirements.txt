@@ -27,7 +27,6 @@ lap==0.4.0                # Linear Assignment Problem solver (for tracking match
 # Storage & HTTP Services
 boto3==1.34.59            # S3 storage integrations
 google-cloud-storage==2.15.0 # GCS storage integrations
-axios-compliant-py==0.1.2 # HTTP communications
 httpx==0.27.0             # Async requests
 
 # Quality Assurance & Testing

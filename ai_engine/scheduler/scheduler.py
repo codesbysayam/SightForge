@@ -4,7 +4,7 @@
 
 import time
 import threading
-from typing import Callable, List, Dict, Any
+from typing import Callable, List, Optional
 from ai_engine.logger import setup_ai_logger
 
 logger = setup_ai_logger("ai_scheduler")
@@ -36,27 +36,25 @@ class AIScheduler:
         if self._is_running:
             return
         self._is_running = True
-        self._thread = threading.Thread(target=self._run_loop, daemon=True, name="AISchedulerDaemon")
+        self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
-        logger.info("Background AI task scheduler daemon started successfully.")
+        logger.info("AI Scheduler daemon background runner started.")
 
     def stop(self) -> None:
-        """Signals background clock daemons to stop."""
+        """Terminates active background runners."""
         self._is_running = False
         if self._thread:
-            self._thread.join(timeout=2.0)
-            logger.info("Background AI task scheduler daemon stopped.")
+            self._thread.join(timeout=1.0)
+        logger.info("AI Scheduler daemon gracefully stopped.")
 
-    def _run_loop(self) -> None:
+    def _loop(self) -> None:
         while self._is_running:
             now = time.time()
             for task in self._tasks:
                 if now - task.last_run >= task.interval:
                     try:
-                        logger.debug(f"Triggering background job execution: {task.name}")
                         task.action()
-                    except Exception as e:
-                        logger.error(f"Periodic job execution failed inside '{task.name}': {str(e)}")
-                    finally:
                         task.last_run = now
+                    except Exception as e:
+                        logger.error(f"Scheduled task '{task.name}' failed during sweep: {str(e)}")
             time.sleep(1.0)

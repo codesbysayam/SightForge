@@ -3,7 +3,7 @@
 # ==============================================================================
 
 import time
-from typing import Dict, Any, List, Callable
+from typing import Dict, Any, List, Callable, Optional
 from threading import Lock
 from ai_engine.logger import setup_ai_logger
 
@@ -12,7 +12,7 @@ logger = setup_ai_logger("event_bus")
 
 class Event:
     """Base Event payload structure representing state occurrences inside the AI pipeline."""
-    def __init__(self, event_type: str, source: str, data: Dict[str, Any] = None) -> None:
+    def __init__(self, event_type: str, source: str, data: Optional[Dict[str, Any]] = None) -> None:
         self.event_type = event_type
         self.source = source
         self.timestamp = time.time()
