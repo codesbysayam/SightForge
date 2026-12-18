@@ -1,7 +1,17 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Download, Search, Trash2, ArrowRight } from 'lucide-react';
+import { Download, Trash2, ArrowRight, ArrowUpDown, Activity } from 'lucide-react';
+import {
+  PageHeader,
+  Panel,
+  Button,
+  SearchInput,
+  FilterBar,
+  SelectField,
+  EmptyState,
+  ConfirmDialog,
+} from '../ui';
 import type { ActivityEvent } from '../CameraStream';
 
 export interface ActivityLogPageProps {
@@ -11,6 +21,7 @@ export interface ActivityLogPageProps {
 }
 
 type TimeRangeFilter = 'all' | '5m' | '15m';
+type SortDirection = 'newest' | 'oldest';
 
 export default function ActivityLogPage({
   events,
@@ -20,6 +31,8 @@ export default function ActivityLogPage({
   const [query, setQuery] = useState('');
   const [cameraFilter, setCameraFilter] = useState('all');
   const [timeRange, setTimeRange] = useState<TimeRangeFilter>('all');
+  const [sortDir, setSortDir] = useState<SortDirection>('newest');
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   const cameraNames = useMemo(
     () => Array.from(new Set(events.map((e) => e.cameraName))),
@@ -32,7 +45,7 @@ export default function ActivityLogPage({
     const maxAgeMs =
       timeRange === '5m' ? 5 * 60 * 1000 : timeRange === '15m' ? 15 * 60 * 1000 : null;
 
-    return events.filter((evt) => {
+    const list = events.filter((evt) => {
       if (cameraFilter !== 'all' && evt.cameraName !== cameraFilter) {
         return false;
       }
@@ -47,7 +60,9 @@ export default function ActivityLogPage({
         evt.timestamp.toLowerCase().includes(q)
       );
     });
-  }, [events, query, cameraFilter, timeRange]);
+
+    return sortDir === 'oldest' ? [...list].reverse() : list;
+  }, [events, query, cameraFilter, timeRange, sortDir]);
 
   const handleExportCsv = () => {
     if (filteredEvents.length === 0) return;
@@ -71,66 +86,50 @@ export default function ActivityLogPage({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Editorial Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#858A81] tracking-[0.04em]">
-            Intelligence / Session Ledger
-          </div>
-          <h1 className="text-[30px] sm:text-[36px] font-extrabold tracking-[-0.03em] text-[#191B18] leading-[1.08]">
-            Activity Log
-          </h1>
-          <p className="text-sm text-[#555B53]">
-            Verified detection events recorded during active camera inference in this browser
-            session.
-          </p>
-        </div>
+    <div className="sf-section-stack">
+      <PageHeader
+        kicker="Intelligence / Session Ledger"
+        title="Activity Log"
+        description="Historical detection events captured when person count increases from zero during active inference in this browser session."
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleExportCsv}
+              disabled={filteredEvents.length === 0}
+            >
+              <Download size={14} />
+              <span>Export CSV</span>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setConfirmClearOpen(true)}
+              disabled={events.length === 0}
+            >
+              <Trash2 size={14} />
+              <span>Clear log</span>
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={filteredEvents.length === 0}
-            className="sf-button sf-button--secondary"
-          >
-            <Download size={14} />
-            <span>Export CSV</span>
-          </button>
-          <button
-            type="button"
-            onClick={onClearEvents}
-            disabled={events.length === 0}
-            className="sf-button sf-button--secondary"
-          >
-            <Trash2 size={14} />
-            <span>Clear log</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="sf-panel p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#858A81]"
-          />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by camera, class, track ID, or timestamp..."
-            className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-[10px] bg-[#F5F5F0] border border-[#DFE1D9] text-xs text-[#191B18] placeholder-[#858A81] focus:bg-white focus:border-[#E8B900]"
-          />
-        </div>
+      <Panel className="p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search by camera, class, track ID, or timestamp..."
+          ariaLabel="Search activity log entries"
+          className="flex-1 max-w-md"
+        />
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
-          <select
+          <SelectField
             aria-label="Filter by camera source"
             value={cameraFilter}
             onChange={(e) => setCameraFilter(e.target.value)}
-            className="min-h-[40px] px-3 py-2 rounded-[10px] bg-[#F5F5F0] border border-[#DFE1D9] text-xs text-[#191B18] focus:bg-white"
+            className="w-auto min-w-[170px] text-xs"
           >
             <option value="all">Source: All cameras</option>
             {cameraNames.map((name) => (
@@ -138,70 +137,62 @@ export default function ActivityLogPage({
                 {name}
               </option>
             ))}
-          </select>
+          </SelectField>
 
-          <div
-            role="group"
-            aria-label="Filter by time range"
-            className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#F0F1EB] border border-[#DFE1D9]"
+          <FilterBar
+            ariaLabel="Filter by time range"
+            value={timeRange}
+            onChange={setTimeRange}
+            options={[
+              { key: 'all', label: 'All session' },
+              { key: '5m', label: 'Last 5 min' },
+              { key: '15m', label: 'Last 15 min' },
+            ]}
+          />
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setSortDir((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
+            className="min-h-[40px]"
           >
-            {(
-              [
-                { key: 'all', label: 'All session' },
-                { key: '5m', label: 'Last 5 min' },
-                { key: '15m', label: 'Last 15 min' },
-              ] as const
-            ).map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setTimeRange(item.key)}
-                className={`px-2.5 py-1.5 rounded-[7px] text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
-                  timeRange === item.key
-                    ? 'bg-white text-[#191B18] font-semibold shadow-2xs'
-                    : 'text-[#555B53] hover:text-[#191B18]'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+            <ArrowUpDown size={13} className="text-[#586258]" />
+            <span>{sortDir === 'newest' ? 'Newest first' : 'Oldest first'}</span>
+          </Button>
 
-          <span className="font-mono tabular-nums text-[#858A81] whitespace-nowrap pl-1">
+          <span className="font-mono tabular-nums text-[#788178] whitespace-nowrap pl-1">
             {filteredEvents.length} {filteredEvents.length === 1 ? 'entry' : 'entries'}
           </span>
         </div>
-      </div>
+      </Panel>
 
-      {/* Audit Ledger: Desktop Table + Mobile Card Layout */}
       <div className="sf-panel overflow-hidden">
         {filteredEvents.length > 0 ? (
           <>
-            {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-[#EAECE5] bg-[#F5F5F0] text-[#555B53]">
+                  <tr className="border-b border-[#EAECE6] bg-[#F6F7F3] text-[#586258]">
                     <th className="py-3.5 px-5 font-semibold">Timestamp</th>
                     <th className="py-3.5 px-5 font-semibold">Source camera</th>
-                    <th className="py-3.5 px-5 font-semibold">Type</th>
+                    <th className="py-3.5 px-5 font-semibold">Event type</th>
                     <th className="py-3.5 px-5 font-semibold">Detection</th>
                     <th className="py-3.5 px-5 font-semibold">Track ID</th>
                     <th className="py-3.5 px-5 font-semibold text-right">Confidence</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EAECE5] text-[#191B18]">
+                <tbody className="divide-y divide-[#EAECE6] text-[#1D241E]">
                   {filteredEvents.map((evt) => (
                     <tr
                       key={evt.id}
-                      className="hover:bg-[#F5F5F0]/70 transition-colors"
+                      className="hover:bg-[#F6F7F3] transition-colors"
                     >
-                      <td className="py-3.5 px-5 font-mono tabular-nums text-[#555B53] whitespace-nowrap">
+                      <td className="py-3.5 px-5 font-mono tabular-nums text-[#586258] whitespace-nowrap">
                         {evt.timestamp}
                       </td>
                       <td className="py-3.5 px-5 font-medium">{evt.cameraName}</td>
-                      <td className="py-3.5 px-5 text-[#555B53]">Detection</td>
-                      <td className="py-3.5 px-5 font-semibold text-[#24633C]">
+                      <td className="py-3.5 px-5 text-[#586258]">Session entry</td>
+                      <td className="py-3.5 px-5 font-semibold text-[#245736]">
                         {evt.className}
                       </td>
                       <td className="py-3.5 px-5 font-mono tabular-nums">#{evt.trackId}</td>
@@ -214,19 +205,18 @@ export default function ActivityLogPage({
               </table>
             </div>
 
-            {/* Mobile Card List */}
-            <div className="md:hidden divide-y divide-[#EAECE5]">
+            <div className="md:hidden divide-y divide-[#EAECE6]">
               {filteredEvents.map((evt) => (
                 <div key={evt.id} className="p-4 space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#24633C]">
+                    <span className="font-semibold text-[#245736]">
                       {evt.className} · Track #{evt.trackId}
                     </span>
-                    <span className="font-mono tabular-nums font-bold text-[#191B18]">
+                    <span className="font-mono tabular-nums font-bold text-[#1D241E]">
                       {Math.round(evt.confidence * 100)}%
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-[#555B53]">
+                  <div className="flex items-center justify-between text-[11px] text-[#586258]">
                     <span className="truncate">{evt.cameraName}</span>
                     <span className="font-mono tabular-nums shrink-0">{evt.timestamp}</span>
                   </div>
@@ -235,28 +225,53 @@ export default function ActivityLogPage({
             </div>
           </>
         ) : (
-          <div className="p-12 text-center space-y-3">
-            <p className="text-sm font-bold text-[#191B18]">
-              No real detection events recorded in this session
-            </p>
-            <p className="text-xs text-[#555B53] max-w-md mx-auto leading-relaxed">
-              Activity rows appear only when the local CV engine verifies a person on your
-              live webcam or static demo frame. Multi-day persistence requires the optional
-              FastAPI backend database.
-            </p>
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={onOpenLiveCameras}
-                className="sf-button sf-button--primary"
-              >
-                <span>Open live cameras</span>
-                <ArrowRight size={14} />
-              </button>
-            </div>
-          </div>
+          <EmptyState
+            icon={<Activity size={18} />}
+            title={
+              events.length === 0
+                ? 'No real detection events recorded in this session'
+                : 'No activity rows match your current filters'
+            }
+            description={
+              events.length === 0
+                ? 'Activity rows appear only when the local CV engine verifies a person on your live webcam or static demo frame. Multi-day persistence requires the optional FastAPI backend database.'
+                : 'Adjust your search query, camera filter, or time window to see logged events.'
+            }
+            action={
+              events.length === 0 ? (
+                <Button variant="primary" onClick={onOpenLiveCameras}>
+                  <span>Open live cameras</span>
+                  <ArrowRight size={14} />
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setQuery('');
+                    setCameraFilter('all');
+                    setTimeRange('all');
+                  }}
+                >
+                  Reset filters
+                </Button>
+              )
+            }
+          />
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmClearOpen}
+        title="Clear session activity log?"
+        description="This removes all detection history recorded in the current browser session. Current visible tracks in Live Cameras are not affected."
+        confirmLabel="Clear log"
+        destructive
+        onCancel={() => setConfirmClearOpen(false)}
+        onConfirm={() => {
+          onClearEvents();
+          setConfirmClearOpen(false);
+        }}
+      />
     </div>
   );
 }

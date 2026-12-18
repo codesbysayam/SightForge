@@ -54,17 +54,17 @@ export class ErrorBoundary extends React.Component<
     return (
       <div
         role="alert"
-        className="min-h-[320px] flex items-center justify-center p-6 bg-[#F7F7F3] text-[#1B1D1A]"
+        className="min-h-[320px] flex items-center justify-center p-6 bg-[#F6F7F3] text-[#1D241E]"
       >
-        <div className="w-full max-w-md rounded-xl bg-white border border-[#D9DCD5] shadow-sm p-6 text-center space-y-4">
-          <div className="mx-auto w-11 h-11 rounded-full bg-[#FFF0F3] border border-[#FDA4AF] flex items-center justify-center text-[#9F1239]">
+        <div className="w-full max-w-md rounded-[18px] bg-white border border-[#DCE1D9] shadow-xs p-6 text-center space-y-4">
+          <div className="mx-auto w-11 h-11 rounded-full bg-[#FFF0F2] border border-[#C85F78]/45 flex items-center justify-center text-[#B94747]">
             <AlertTriangle size={20} />
           </div>
           <div className="space-y-1.5">
-            <h2 className="text-base font-bold text-[#1B1D1A]">
+            <h2 className="text-base font-bold text-[#1D241E]">
               {this.props.fallbackTitle || 'Something went wrong'}
             </h2>
-            <p className="text-xs text-[#555B55] leading-relaxed break-words">
+            <p className="text-xs text-[#586258] leading-relaxed break-words">
               {this.state.message}
             </p>
           </div>
@@ -72,17 +72,17 @@ export class ErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={this.handleReset}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#E7B900] hover:bg-[#D4A800] text-[#111310] font-semibold text-xs transition-colors cursor-pointer"
+              className="sf-button sf-button--primary"
             >
               <RefreshCw size={14} />
-              <span>Try Again</span>
+              <span>Try again</span>
             </button>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-4 py-2 rounded-lg bg-[#F2F3EF] hover:bg-[#E5E8E2] text-[#1B1D1A] font-medium text-xs border border-[#D9DCD5] transition-colors cursor-pointer"
+              className="sf-button sf-button--secondary"
             >
-              Reload Page
+              Reload page
             </button>
           </div>
         </div>

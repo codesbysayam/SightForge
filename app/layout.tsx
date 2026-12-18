@@ -22,7 +22,7 @@ const siteUrl = (
   'https://sightforge.app'
 ).replace(/\/$/, '');
 
-const pageTitle = 'SIGHTFORGE – Real-Time Computer Vision & Edge Tracking';
+const pageTitle = 'SIGHTFORGE | Real-Time Computer Vision & Edge Tracking';
 const pageDescription =
   'See. Track. Understand. Monitor live camera feeds with browser-local COCO-SSD detection, real-time threshold tuning, and optional YOLOv8 edge backend support.';
 
@@ -72,7 +72,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#F5F5F0',
+  themeColor: '#F6F7F3',
   colorScheme: 'light',
 };
 
@@ -107,7 +107,7 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="font-sans bg-[#F5F5F0] text-[#191B18] min-h-screen antialiased selection:bg-[#FFF4C7] selection:text-[#191B18]">
+      <body className="font-sans bg-[#F6F7F3] text-[#1D241E] min-h-screen antialiased selection:bg-[#FFF8E3] selection:text-[#1D241E]">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

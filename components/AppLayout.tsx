@@ -3,8 +3,9 @@
 import React, { useCallback, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Header from './Header';
-import Sidebar, { type WorkspaceTabId } from './Sidebar';
+import Sidebar, { WORKSPACE_NAV_GROUPS, type WorkspaceTabId } from './Sidebar';
 import LiveCamerasPage from './pages/LiveCamerasPage';
+import { LoadingState } from './ui/LoadingState';
 import { PageTransition } from './motion/Reveal';
 import type { TelemetrySample } from './pages/AnalyticsPage';
 import type {
@@ -22,19 +23,9 @@ import { createEmptyCVFrame } from '../hooks/useCVFrame';
 import type { CVEngineStatus } from '../utils/cvEngine';
 import type { BackendHealth } from '../lib/api/health';
 import type { CameraStatus } from '../hooks/useCamera';
-import {
-  Camera,
-  LayoutGrid,
-  Activity,
-  BarChart3,
-  Cpu,
-  Compass,
-} from 'lucide-react';
 
 const TabLoadingFallback = () => (
-  <div className="sf-panel p-10 text-center text-xs text-[#555B53]">
-    Loading workspace view...
-  </div>
+  <LoadingState variant="skeleton" label="Loading workspace view..." />
 );
 
 const OverviewPage = dynamic(() => import('./pages/OverviewPage'), {
@@ -60,12 +51,13 @@ const EdgeEnginePage = dynamic(() => import('./pages/EdgeEnginePage'), {
   loading: TabLoadingFallback,
 });
 
+const FLAT_NAV_ITEMS = WORKSPACE_NAV_GROUPS.flatMap((group) => group.items);
+
 export default function AppLayout() {
   const [currentTab, setCurrentTab] = useState<WorkspaceTabId>('cameras');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Shared real session state across operational pages
   const [cameras, setCameras] = useState<CameraData[]>(INITIAL_CAMERAS);
   const [selectedCameraId, setSelectedCameraId] = useState<string>(INITIAL_CAMERAS[0].id);
   const [events, setEvents] = useState<ActivityEvent[]>([]);
@@ -156,7 +148,6 @@ export default function AppLayout() {
     (sample: TelemetrySample, cameraName: string) => {
       setTelemetrySamples((prev) => [...prev.slice(-59), sample]);
 
-      // Evaluate enabled occupancy rules against real live person count (10s cooldown per rule)
       const now = Date.now();
       setAlertRules((currentRules) => {
         const fired: TriggeredSessionAlert[] = [];
@@ -233,25 +224,24 @@ export default function AppLayout() {
 
   return (
     <CVSettingsProvider>
-      <div className="flex flex-col min-h-screen bg-[#F5F5F0] text-[#191B18]">
-        {/* Top Workspace Header */}
+      <div className="flex flex-col min-h-screen bg-[#F6F7F3] text-[#1D241E]">
         <Header
+          currentTab={currentTab}
           activeCameraCount={headerMetrics.activeCameraCount}
           totalCameraCount={headerMetrics.totalCameraCount}
           totalTracks={headerMetrics.totalTracks}
           hasValidInference={headerMetrics.hasValidInference}
+          isStaticDemoActive={engineSnapshot.activeSourceType === 'demo_image'}
           liveLatencyMs={headerMetrics.liveLatencyMs}
           engineStatus={headerMetrics.engineStatus}
           engineLabel={headerMetrics.engineLabel}
           apiHealth={apiHealth}
           onSelectTab={setCurrentTab}
           onSelectOverview={() => setCurrentTab('overview')}
-          onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
         />
 
-        {/* Workspace Shell */}
-        <div className="flex flex-1 relative overflow-hidden">
-          {/* Grouped Sidebar with Dynamic Runtime Engine Status */}
+        <div className="flex flex-1 relative">
           <Sidebar
             currentTab={currentTab}
             onSelectTab={setCurrentTab}
@@ -265,9 +255,35 @@ export default function AppLayout() {
             onCloseMobile={() => setIsMobileMenuOpen(false)}
           />
 
-          {/* Main Content Viewport */}
-          <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-7 lg:px-10 lg:py-8 pb-24 md:pb-10 w-full max-w-[1520px] mx-auto custom-scroll">
-            {/* Keep LiveCamerasPage mounted so active webcam & telemetry persist across tab navigation */}
+          <main className="flex-1 min-w-0 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7 pb-10 sf-page">
+            {/* Non-sticky mobile workspace strip for instant 1-tap switching across all 8 views without sticky chrome bloat */}
+            <nav
+              aria-label="Mobile quick workspace views"
+              className="md:hidden -mx-1 mb-5 pb-1 flex items-center gap-1.5 overflow-x-auto custom-scroll"
+            >
+              {FLAT_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = currentTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => setCurrentTab(item.id)}
+                    className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[10px] text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${
+                      isActive
+                        ? 'bg-[#FFF8E3] border-[#E7B900]/55 text-[#1D241E] font-semibold'
+                        : 'bg-white border-[#DCE1D9] text-[#586258] hover:text-[#1D241E]'
+                    }`}
+                  >
+                    <Icon size={14} className={isActive ? 'text-[#211D0C]' : 'text-[#788178]'} />
+                    <span>{item.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Keep LiveCamerasPage mounted so active webcam & telemetry persist across tab switches */}
             <div className={currentTab === 'cameras' ? 'block' : 'hidden'}>
               <LiveCamerasPage
                 selectedCameraId={selectedCameraId}
@@ -387,40 +403,6 @@ export default function AppLayout() {
             )}
           </main>
         </div>
-
-        {/* Mobile Bottom Navigation Bar (Compact <= 56px) */}
-        <nav
-          aria-label="Mobile quick navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 h-14 bg-white/95 backdrop-blur-xs border-t border-[#DFE1D9] z-30 px-1.5 flex items-center justify-around"
-        >
-          {(
-            [
-              { id: 'overview', label: 'Overview', icon: Compass },
-              { id: 'cameras', label: 'Cameras', icon: Camera },
-              { id: 'fleet', label: 'Fleet', icon: LayoutGrid },
-              { id: 'activity', label: 'Activity', icon: Activity },
-              { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-              { id: 'edge-engine', label: 'Engine', icon: Cpu },
-            ] as const
-          ).map((item) => {
-            const Icon = item.icon;
-            const isActive = currentTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-current={isActive ? 'page' : undefined}
-                onClick={() => setCurrentTab(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 min-w-[44px] min-h-[44px] text-[10px] font-medium cursor-pointer transition-colors ${
-                  isActive ? 'text-[#705500] font-semibold' : 'text-[#555B53]'
-                }`}
-              >
-                <Icon size={17} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
       </div>
     </CVSettingsProvider>
   );

@@ -29,13 +29,27 @@
     }
   },
   "include": [
-    "**/*.ts",
-    "**/*.tsx",
     ".next/types/**/*.ts",
+    "app/**/*.ts",
+    "app/**/*.tsx",
+    "components/**/*.ts",
+    "components/**/*.tsx",
+    "config/**/*.ts",
+    "context/**/*.ts",
+    "context/**/*.tsx",
+    "hooks/**/*.ts",
+    "lib/**/*.ts",
     "next-env.d.ts",
+    "next.config.ts",
+    "utils/**/*.ts",
     "node_modules/.cache/next-dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".next",
+    "backend",
+    "ai_engine",
+    "scripts",
+    "src"
   ]
 }

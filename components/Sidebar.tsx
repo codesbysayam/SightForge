@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   Compass,
   Camera,
@@ -50,35 +50,38 @@ interface NavGroup {
   items: {
     id: WorkspaceTabId;
     label: string;
+    shortLabel: string;
     icon: React.ComponentType<{ size?: number; className?: string }>;
   }[];
 }
 
-const NAV_GROUPS: NavGroup[] = [
+export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
   {
     section: 'Workspace',
-    items: [{ id: 'overview', label: 'Platform Overview', icon: Compass }],
+    items: [
+      { id: 'overview', label: 'Platform Overview', shortLabel: 'Overview', icon: Compass },
+    ],
   },
   {
     section: 'Monitoring',
     items: [
-      { id: 'cameras', label: 'Live Cameras', icon: Camera },
-      { id: 'fleet', label: 'Fleet Grid', icon: LayoutGrid },
+      { id: 'cameras', label: 'Live Cameras', shortLabel: 'Cameras', icon: Camera },
+      { id: 'fleet', label: 'Fleet Grid', shortLabel: 'Fleet', icon: LayoutGrid },
     ],
   },
   {
     section: 'Intelligence',
     items: [
-      { id: 'activity', label: 'Activity Log', icon: Activity },
-      { id: 'analytics', label: 'CV Analytics', icon: BarChart3 },
-      { id: 'alerts', label: 'Zones & Alerts', icon: ShieldAlert },
+      { id: 'activity', label: 'Activity Log', shortLabel: 'Activity', icon: Activity },
+      { id: 'analytics', label: 'CV Analytics', shortLabel: 'Analytics', icon: BarChart3 },
+      { id: 'alerts', label: 'Zones & Alerts', shortLabel: 'Alerts', icon: ShieldAlert },
     ],
   },
   {
     section: 'System',
     items: [
-      { id: 'settings', label: 'System Settings', icon: Settings },
-      { id: 'edge-engine', label: 'Edge Engine', icon: Cpu },
+      { id: 'settings', label: 'System Settings', shortLabel: 'Settings', icon: Settings },
+      { id: 'edge-engine', label: 'Edge Engine', shortLabel: 'Engine', icon: Cpu },
     ],
   },
 ];
@@ -103,39 +106,39 @@ function EngineStatusPanel({
           title: engineLabel,
           detail:
             activeCameraCount > 0
-              ? 'Browser inference active with greedy IoU tracking.'
-              : 'Model ready for live webcam or static test frame.',
-          icon: <CheckCircle2 size={14} className="text-[#42845A] shrink-0" />,
-          tone: 'text-[#24633C]',
+              ? 'Browser inference running with per-camera Greedy IoU tracking.'
+              : 'Model ready for local camera stream or static demo frame.',
+          icon: <CheckCircle2 size={14} className="text-[#397B50] shrink-0" />,
+          tone: 'text-[#245736]',
         };
       case 'INITIALIZING':
         return {
-          title: 'Initializing Model',
-          detail: 'Loading modular TensorFlow.js and COCO-SSD Lite.',
-          icon: <Loader2 size={14} className="text-[#E8B900] animate-spin shrink-0" />,
-          tone: 'text-[#705500]',
+          title: 'Loading model',
+          detail: 'Initializing modular TensorFlow.js and COCO-SSD Lite.',
+          icon: <Loader2 size={14} className="text-[#E7B900] animate-spin shrink-0" />,
+          tone: 'text-[#A66E12]',
         };
       case 'MODEL_UNAVAILABLE':
         return {
-          title: 'Model Unavailable',
-          detail: 'Browser model failed to initialize. Open Edge Engine to retry.',
-          icon: <AlertTriangle size={14} className="text-[#CE7186] shrink-0" />,
-          tone: 'text-[#9B2242]',
+          title: 'Model unavailable',
+          detail: 'Browser CV model failed to load. Open Edge Engine to retry.',
+          icon: <AlertTriangle size={14} className="text-[#B94747] shrink-0" />,
+          tone: 'text-[#B94747]',
         };
       case 'INFERENCE_ERROR':
         return {
-          title: 'Inference Error',
+          title: 'Inference error',
           detail: 'Frame processing halted while camera feed stays independent.',
-          icon: <AlertTriangle size={14} className="text-[#CE7186] shrink-0" />,
-          tone: 'text-[#9B2242]',
+          icon: <AlertTriangle size={14} className="text-[#B94747] shrink-0" />,
+          tone: 'text-[#B94747]',
         };
       case 'CAMERA_BLOCKED':
       default:
         return {
-          title: 'Camera Standby',
-          detail: 'Enable local webcam in Live Cameras or inspect the static demo.',
-          icon: <VideoOff size={14} className="text-[#858A81] shrink-0" />,
-          tone: 'text-[#555B53]',
+          title: 'Camera standby',
+          detail: 'Enable local camera in Live Cameras or inspect the demo frame.',
+          icon: <VideoOff size={14} className="text-[#788178] shrink-0" />,
+          tone: 'text-[#586258]',
         };
     }
   })();
@@ -151,11 +154,11 @@ function EngineStatusPanel({
     : 'API Offline';
 
   return (
-    <div className="p-3 border-t border-[#EAECE5]">
+    <div className="p-3 border-t border-[#EAECE6]">
       <button
         type="button"
         onClick={onInspectEngine}
-        className="w-full text-left p-3.5 rounded-[12px] bg-[#F5F5F0] hover:bg-[#F0F1EB] border border-[#DFE1D9] transition-colors space-y-2 cursor-pointer group"
+        className="w-full text-left p-3.5 rounded-[12px] bg-[#F6F7F3] hover:bg-[#F0F2ED] border border-[#DCE1D9] transition-colors space-y-2 cursor-pointer group"
       >
         <div className="flex items-center justify-between gap-2">
           <span className={`text-xs font-semibold truncate ${statusInfo.tone}`}>
@@ -163,12 +166,12 @@ function EngineStatusPanel({
           </span>
           {statusInfo.icon}
         </div>
-        <p className="text-[11px] text-[#555B53] leading-relaxed">{statusInfo.detail}</p>
-        <div className="pt-2 border-t border-[#DFE1D9]/80 flex items-center justify-between text-[11px] font-mono text-[#555B53]">
+        <p className="text-[11px] text-[#586258] leading-relaxed">{statusInfo.detail}</p>
+        <div className="pt-2 border-t border-[#DCE1D9]/80 flex items-center justify-between text-[11px] font-mono text-[#586258]">
           <span className="truncate">{apiSummary}</span>
           <ArrowUpRight
             size={12}
-            className="text-[#858A81] group-hover:text-[#191B18] transition-colors shrink-0"
+            className="text-[#788178] group-hover:text-[#1D241E] transition-colors shrink-0"
           />
         </div>
       </button>
@@ -188,65 +191,85 @@ export default function Sidebar({
   isMobileOpen = false,
   onCloseMobile,
 }: SidebarProps) {
+  useEffect(() => {
+    if (!isMobileOpen || !onCloseMobile) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onCloseMobile();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileOpen, onCloseMobile]);
+
   const handleNavigate = (tabId: WorkspaceTabId) => {
     onSelectTab(tabId);
     if (onCloseMobile) onCloseMobile();
   };
 
-  const content = (
-    <div className="flex flex-col h-full bg-white border-r border-[#DFE1D9] select-none">
+  const renderSidebarContent = (compact: boolean, isDrawer: boolean) => (
+    <div className="flex flex-col h-full bg-white border-r border-[#DCE1D9] select-none">
       {/* Sidebar Top Control */}
       <div
-        className={`flex items-center px-4 py-3.5 border-b border-[#EAECE5] ${
-          isCollapsed ? 'justify-center px-2' : 'justify-between'
+        className={`flex items-center px-4 py-3.5 border-b border-[#EAECE6] ${
+          compact ? 'justify-center px-2' : 'justify-between'
         }`}
       >
-        {!isCollapsed && (
-          <span className="text-[11px] font-semibold tracking-[0.04em] text-[#858A81]">
-            Navigation
-          </span>
+        {!compact && (
+          <div className="min-w-0">
+            <span className="text-[11px] font-semibold tracking-[0.04em] text-[#788178] block">
+              Workspace
+            </span>
+            {isDrawer && (
+              <span className="text-[12px] font-bold text-[#1D241E] block mt-0.5 truncate">
+                Edge Station 01
+              </span>
+            )}
+          </div>
         )}
-        {onCloseMobile && (
+        {isDrawer && onCloseMobile && (
           <button
             type="button"
             onClick={onCloseMobile}
-            className="md:hidden p-1.5 rounded-[8px] text-[#555B53] hover:text-[#191B18] hover:bg-[#F0F1EB] cursor-pointer"
-            aria-label="Close navigation menu"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-[8px] text-[#586258] hover:text-[#1D241E] hover:bg-[#F0F2ED] cursor-pointer transition-colors"
+            aria-label="Close navigation drawer"
           >
             <X size={18} />
           </button>
         )}
-        {onToggleCollapse && (
+        {!isDrawer && onToggleCollapse && (
           <button
             type="button"
             onClick={onToggleCollapse}
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden md:flex p-1.5 rounded-[8px] text-[#555B53] hover:text-[#191B18] hover:bg-[#F0F1EB] transition-colors cursor-pointer"
-            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={compact ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="hidden lg:flex min-w-[36px] min-h-[36px] items-center justify-center rounded-[8px] text-[#586258] hover:text-[#1D241E] hover:bg-[#F0F2ED] transition-colors cursor-pointer"
+            aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            {compact ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
+        )}
+        {!isDrawer && compact && (
+          <span className="lg:hidden text-[10px] font-bold tracking-[0.06em] text-[#788178]">
+            NAV
+          </span>
         )}
       </div>
 
       {/* Grouped Navigation Sections */}
       <nav
-        aria-label="Workspace sections"
+        aria-label={isDrawer ? 'Mobile and tablet workspace navigation' : 'Workspace sections'}
         className={`flex-1 overflow-y-auto custom-scroll ${
-          isCollapsed ? 'px-2.5 py-4 space-y-4' : 'px-3 py-4 space-y-5'
+          compact ? 'px-2.5 py-4 space-y-4' : 'px-3 py-4 space-y-5'
         }`}
       >
-        {NAV_GROUPS.map((group) => (
+        {WORKSPACE_NAV_GROUPS.map((group) => (
           <div key={group.section} className="space-y-1">
-            {!isCollapsed ? (
-              <div className="px-3 pb-1 text-[11px] font-semibold text-[#858A81]">
+            {!compact ? (
+              <div className="px-3 pb-1 text-[11px] font-semibold text-[#788178]">
                 {group.section}
               </div>
             ) : (
-              <div
-                aria-hidden="true"
-                className="mx-auto w-5 h-px bg-[#EAECE5] mb-2"
-              />
+              <div aria-hidden="true" className="mx-auto w-5 h-px bg-[#EAECE6] mb-2" />
             )}
 
             {group.items.map((item) => {
@@ -258,26 +281,24 @@ export default function Sidebar({
                   key={item.id}
                   type="button"
                   aria-current={isActive ? 'page' : undefined}
-                  aria-label={isCollapsed ? item.label : undefined}
-                  title={isCollapsed ? item.label : undefined}
+                  aria-label={compact ? item.label : undefined}
+                  title={compact ? item.label : undefined}
                   onClick={() => handleNavigate(item.id)}
-                  className={`w-full min-h-[40px] flex items-center gap-3 rounded-[10px] text-[13px] transition-all duration-150 whitespace-nowrap cursor-pointer ${
-                    isCollapsed ? 'justify-center px-2' : 'px-3 py-2'
+                  className={`w-full min-h-[42px] flex items-center gap-3 rounded-[10px] text-[13px] transition-colors duration-150 whitespace-nowrap cursor-pointer ${
+                    compact ? 'justify-center px-2' : 'px-3 py-2'
                   } ${
                     isActive
-                      ? 'bg-[#FFF4C7]/75 text-[#191B18] font-semibold border border-[#E8B900]/55 shadow-2xs'
-                      : 'text-[#555B53] hover:text-[#191B18] hover:bg-[#F5F5F0] font-medium border border-transparent'
+                      ? 'bg-[#FFF8E3] text-[#1D241E] font-semibold border border-[#E7B900]/45 shadow-2xs'
+                      : 'text-[#586258] hover:text-[#1D241E] hover:bg-[#F6F7F3] font-medium border border-transparent'
                   }`}
                 >
                   <Icon
                     size={17}
                     className={
-                      isActive
-                        ? 'text-[#705500] shrink-0'
-                        : 'text-[#858A81] shrink-0'
+                      isActive ? 'text-[#211D0C] shrink-0' : 'text-[#788178] shrink-0'
                     }
                   />
-                  {!isCollapsed && (
+                  {!compact && (
                     <span className="truncate text-left flex-1">{item.label}</span>
                   )}
                 </button>
@@ -288,7 +309,7 @@ export default function Sidebar({
       </nav>
 
       {/* Dynamic Runtime Engine Status Panel */}
-      {!isCollapsed ? (
+      {!compact ? (
         <EngineStatusPanel
           engineStatus={engineStatus}
           engineLabel={engineLabel}
@@ -297,22 +318,22 @@ export default function Sidebar({
           onInspectEngine={() => handleNavigate('edge-engine')}
         />
       ) : (
-        <div className="p-2.5 border-t border-[#EAECE5] flex justify-center">
+        <div className="p-2.5 border-t border-[#EAECE6] flex justify-center">
           <button
             type="button"
             onClick={() => handleNavigate('edge-engine')}
             title={`Edge Engine: ${engineStatus}`}
             aria-label={`Open Edge Engine diagnostics (${engineStatus})`}
-            className="w-10 h-10 rounded-[10px] bg-[#F5F5F0] hover:bg-[#F0F1EB] border border-[#DFE1D9] flex items-center justify-center cursor-pointer transition-colors"
+            className="w-10 h-10 rounded-[10px] bg-[#F6F7F3] hover:bg-[#F0F2ED] border border-[#DCE1D9] flex items-center justify-center cursor-pointer transition-colors"
           >
             {engineStatus === 'READY' ? (
-              <CheckCircle2 size={16} className="text-[#42845A]" />
+              <CheckCircle2 size={16} className="text-[#397B50]" />
             ) : engineStatus === 'INITIALIZING' ? (
-              <Loader2 size={16} className="text-[#E8B900] animate-spin" />
+              <Loader2 size={16} className="text-[#E7B900] animate-spin" />
             ) : engineStatus === 'CAMERA_BLOCKED' ? (
-              <VideoOff size={16} className="text-[#858A81]" />
+              <VideoOff size={16} className="text-[#788178]" />
             ) : (
-              <AlertTriangle size={16} className="text-[#CE7186]" />
+              <AlertTriangle size={16} className="text-[#B94747]" />
             )}
           </button>
         </div>
@@ -322,27 +343,43 @@ export default function Sidebar({
 
   return (
     <>
+      {/* Tablet Compact Icon Rail (768px - 1023px) */}
       <aside
-        className={`hidden md:block transition-[width] duration-200 shrink-0 ${
-          isCollapsed ? 'w-[76px]' : 'w-[260px]'
-        }`}
+        aria-label="Tablet navigation rail"
+        className="hidden md:block lg:hidden w-[76px] shrink-0"
       >
-        {content}
+        {renderSidebarContent(true, false)}
       </aside>
 
+      {/* Desktop Persistent Collapsible Sidebar (>= 1024px) */}
+      <aside
+        aria-label="Desktop navigation sidebar"
+        className={`hidden lg:block transition-[width] duration-200 shrink-0 ${
+          isCollapsed ? 'w-[76px]' : 'w-[256px]'
+        }`}
+      >
+        {renderSidebarContent(isCollapsed, false)}
+      </aside>
+
+      {/* Mobile & Tablet Slide-Out Navigation Drawer Backdrop */}
       {isMobileOpen && (
         <div
           onClick={onCloseMobile}
-          className="fixed inset-0 bg-[#171A17]/40 z-40 md:hidden backdrop-blur-xs transition-opacity"
+          aria-hidden="true"
+          className="fixed inset-0 bg-[#171B18]/40 z-40 lg:hidden backdrop-blur-xs transition-opacity"
         />
       )}
 
+      {/* Mobile & Tablet Slide-Out Navigation Drawer (< 1024px) */}
       <div
-        className={`fixed top-0 bottom-0 left-0 z-50 w-[272px] transform transition-transform duration-200 ease-out md:hidden ${
-          isMobileOpen ? 'translate-x-0' : '-translate-x-full'
+        role={isMobileOpen ? 'dialog' : undefined}
+        aria-modal={isMobileOpen || undefined}
+        aria-label={isMobileOpen ? 'Workspace navigation drawer' : undefined}
+        className={`fixed top-0 bottom-0 left-0 z-50 w-[280px] transform transition-transform duration-200 ease-out lg:hidden ${
+          isMobileOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
         }`}
       >
-        {content}
+        {renderSidebarContent(false, true)}
       </div>
     </>
   );

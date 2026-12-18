@@ -11,8 +11,10 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
+  Legend,
 } from 'recharts';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BarChart3 } from 'lucide-react';
+import { PageHeader, MetricCard, FilterBar, EmptyState, Button } from '../ui';
 
 export interface TelemetrySample {
   id: number;
@@ -85,107 +87,74 @@ export default function AnalyticsPage({
 
   return (
     <div className="space-y-6">
-      {/* Editorial Page Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#858A81] tracking-[0.04em]">
-            Intelligence / Telemetry
-          </div>
-          <h1 className="text-[30px] sm:text-[36px] font-extrabold tracking-[-0.03em] text-[#191B18] leading-[1.08]">
-            CV Analytics
-          </h1>
-          <p className="text-sm text-[#555B53]">
-            Measured inference duration, throughput, and person occupancy from your active
-            browser session ({engineLabel}).
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <div
-            role="group"
-            aria-label="Analytics sample window"
-            className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#F0F1EB] border border-[#DFE1D9]"
-          >
-            {(
-              [
+      <PageHeader
+        kicker="Intelligence / Telemetry"
+        title="CV Analytics"
+        description={`Measured inference duration, throughput, and person occupancy from your active browser session (${engineLabel}).`}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <FilterBar
+              ariaLabel="Analytics sample window"
+              value={windowSize}
+              onChange={setWindowSize}
+              options={[
                 { key: 'all', label: 'All (max 60)' },
                 { key: '20', label: 'Last 20' },
                 { key: '10', label: 'Last 10' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => setWindowSize(opt.key)}
-                className={`px-3 py-1.5 rounded-[7px] text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
-                  windowSize === opt.key
-                    ? 'bg-white text-[#191B18] font-semibold shadow-2xs'
-                    : 'text-[#555B53] hover:text-[#191B18]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+              ]}
+            />
+            <span className="text-xs font-mono tabular-nums text-[#788178]">
+              {summary.sampleCount} measured {summary.sampleCount === 1 ? 'frame' : 'frames'}
+            </span>
           </div>
-
-          <span className="text-xs font-mono tabular-nums text-[#858A81]">
-            {summary.sampleCount} measured {summary.sampleCount === 1 ? 'frame' : 'frames'}
-          </span>
-        </div>
-      </div>
+        }
+      />
 
       {/* Measured KPI Row */}
       <section
         aria-label="Measured session metrics"
-        className="sf-panel grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x-0 sm:divide-x divide-[#EAECE5] overflow-hidden"
+        className="sf-panel grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x-0 sm:divide-x divide-[#EAECE6] overflow-hidden"
       >
-        <div className="p-5 space-y-1.5">
-          <div className="text-xs font-medium text-[#555B53]">Average latency</div>
-          <div className="sf-kpi-lg text-[32px] text-[#2B527A]">
-            {summary.avgLatencyMs !== null ? `${summary.avgLatencyMs} ms` : '-- ms'}
-          </div>
-          <div className="text-[11px] text-[#858A81]">Per processed frame</div>
-        </div>
+        <MetricCard
+          label="Average latency"
+          value={summary.avgLatencyMs !== null ? `${summary.avgLatencyMs} ms` : 'Not measured'}
+          caption="Per processed frame"
+          valueTone={summary.avgLatencyMs !== null ? 'blue' : 'default'}
+        />
 
-        <div className="p-5 space-y-1.5">
-          <div className="text-xs font-medium text-[#555B53]">Average FPS</div>
-          <div className="sf-kpi-lg text-[32px] text-[#24633C]">
-            {summary.avgFps !== null ? summary.avgFps : '--'}
-          </div>
-          <div className="text-[11px] text-[#858A81]">Live hardware stream only</div>
-        </div>
+        <MetricCard
+          label="Average frame rate"
+          value={summary.avgFps !== null ? `${summary.avgFps} FPS` : 'Live stream only'}
+          caption="Hardware camera throughput"
+          valueTone={summary.avgFps !== null ? 'green' : 'default'}
+        />
 
-        <div className="p-5 space-y-1.5">
-          <div className="text-xs font-medium text-[#555B53]">Peak persons</div>
-          <div className="sf-kpi-lg text-[32px] text-[#191B18]">
-            {summary.sampleCount > 0 ? summary.peakPersons : '--'}
-          </div>
-          <div className="text-[11px] text-[#858A81]">Maximum in selected window</div>
-        </div>
+        <MetricCard
+          label="Peak persons"
+          value={summary.sampleCount > 0 ? summary.peakPersons : 'No samples'}
+          caption="Maximum in selected window"
+        />
 
-        <div className="p-5 space-y-1.5">
-          <div className="text-xs font-medium text-[#555B53]">Source attribution</div>
-          <div className="font-mono text-sm font-bold text-[#191B18] pt-2 truncate">
-            {activeStreams.length > 0 ? activeStreams.join(', ') : 'No active source'}
-          </div>
-          <div className="text-[11px] text-[#858A81]">Real-time client session</div>
-        </div>
+        <MetricCard
+          label="Source attribution"
+          value={activeStreams.length > 0 ? activeStreams.join(', ') : 'No active source'}
+          caption="Real-time client session"
+        />
       </section>
 
       {visibleSamples.length > 1 ? (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          {/* Inference Latency Chart */}
           <section className="sf-panel overflow-hidden">
             <div className="sf-panel__header">
               <div>
-                <h2 className="text-sm font-bold text-[#191B18]">
+                <h2 className="text-sm font-bold text-[#1D241E]">
                   Inference latency (ms)
                 </h2>
-                <p className="text-xs text-[#555B53] mt-0.5">
-                  Measured frame inference duration in milliseconds
+                <p className="text-xs text-[#586258] mt-0.5">
+                  Measured frame inference duration across the selected sample window
                 </p>
               </div>
-              <span className="text-[11px] font-mono text-[#2B527A]">Measured ms</span>
+              <span className="text-[11px] font-mono text-[#2A4E73]">Unit: ms</span>
             </div>
 
             <div className="p-5 h-72 w-full">
@@ -194,23 +163,24 @@ export default function AnalyticsPage({
                   data={visibleSamples}
                   margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#EAECE5" />
-                  <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: '#555B53' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#555B53' }} unit="ms" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#EAECE6" />
+                  <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: '#586258' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#586258' }} unit="ms" />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: '#FFFFFF',
-                      border: '1px solid #DFE1D9',
+                      border: '1px solid #DCE1D9',
                       borderRadius: '10px',
                       fontSize: '12px',
                     }}
                   />
+                  <Legend wrapperStyle={{ fontSize: '11px' }} />
                   <Area
                     type="monotone"
                     dataKey="latencyMs"
-                    name="Latency (ms)"
-                    stroke="#5279A4"
-                    fill="#EAF0F7"
+                    name="Inference time (ms)"
+                    stroke="#426E9C"
+                    fill="#EDF3F9"
                     strokeWidth={2}
                     isAnimationActive={false}
                   />
@@ -219,18 +189,17 @@ export default function AnalyticsPage({
             </div>
           </section>
 
-          {/* Detected Persons & Active Tracks Chart */}
           <section className="sf-panel overflow-hidden">
             <div className="sf-panel__header">
               <div>
-                <h2 className="text-sm font-bold text-[#191B18]">
-                  Occupancy &amp; visible tracks
+                <h2 className="text-sm font-bold text-[#1D241E]">
+                  Occupancy and visible tracks
                 </h2>
-                <p className="text-xs text-[#555B53] mt-0.5">
-                  Verified person detections vs. tracked IDs per frame
+                <p className="text-xs text-[#586258] mt-0.5">
+                  Verified person detections vs. active track IDs per frame
                 </p>
               </div>
-              <span className="text-[11px] font-mono text-[#24633C]">Zero-ghost count</span>
+              <span className="text-[11px] font-mono text-[#245736]">Unit: count</span>
             </div>
 
             <div className="p-5 h-72 w-full">
@@ -239,22 +208,23 @@ export default function AnalyticsPage({
                   data={visibleSamples}
                   margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#EAECE5" />
-                  <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: '#555B53' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#555B53' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#EAECE6" />
+                  <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: '#586258' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#586258' }} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: '#FFFFFF',
-                      border: '1px solid #DFE1D9',
+                      border: '1px solid #DCE1D9',
                       borderRadius: '10px',
                       fontSize: '12px',
                     }}
                   />
+                  <Legend wrapperStyle={{ fontSize: '11px' }} />
                   <Line
                     type="stepAfter"
                     dataKey="personCount"
                     name="Persons"
-                    stroke="#42845A"
+                    stroke="#397B50"
                     strokeWidth={2}
                     dot={false}
                     isAnimationActive={false}
@@ -263,7 +233,7 @@ export default function AnalyticsPage({
                     type="stepAfter"
                     dataKey="trackedCount"
                     name="Tracked IDs"
-                    stroke="#E8B900"
+                    stroke="#E7B900"
                     strokeWidth={2}
                     dot={false}
                     isAnimationActive={false}
@@ -274,25 +244,18 @@ export default function AnalyticsPage({
           </section>
         </div>
       ) : (
-        <div className="sf-panel p-12 text-center space-y-3">
-          <p className="text-sm font-bold text-[#191B18]">
-            No live telemetry samples captured yet
-          </p>
-          <p className="text-xs text-[#555B53] max-w-md mx-auto leading-relaxed">
-            SIGHTFORGE never renders synthetic or placeholder charts. Start your local
-            hardware camera or inspect the static demo frame in Live Cameras to stream real
-            latency and occupancy telemetry here.
-          </p>
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={onOpenLiveCameras}
-              className="sf-button sf-button--primary"
-            >
-              <span>Open live cameras</span>
-              <ArrowRight size={14} />
-            </button>
-          </div>
+        <div className="sf-panel">
+          <EmptyState
+            icon={<BarChart3 size={18} />}
+            title="No live telemetry samples captured yet"
+            description="SIGHTFORGE never renders synthetic or placeholder charts. Start your local hardware camera or inspect the static demo frame in Live Cameras to stream real latency and occupancy telemetry here."
+            action={
+              <Button variant="primary" onClick={onOpenLiveCameras}>
+                <span>Open live cameras</span>
+                <ArrowRight size={14} />
+              </Button>
+            }
+          />
         </div>
       )}
     </div>
