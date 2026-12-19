@@ -111,7 +111,10 @@ export async function checkBackendHealth(
         status: 'degraded',
         latencyMs,
         httpStatus: response.status,
-        message: `Backend returned HTTP ${response.status}.`,
+        message:
+          response.status === 429
+            ? 'Health check rate-limited (HTTP 429). Wait a moment before retrying.'
+            : `Backend returned HTTP ${response.status}.`,
       };
     }
 

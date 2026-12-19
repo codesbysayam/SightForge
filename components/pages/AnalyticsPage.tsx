@@ -13,8 +13,9 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import { ArrowRight, BarChart3 } from 'lucide-react';
+import { ArrowRight, BarChart3, Download } from 'lucide-react';
 import { PageHeader, MetricCard, FilterBar, EmptyState, Button } from '../ui';
+import { downloadTelemetrySamplesCsv } from '../../utils/csvExport';
 
 export interface TelemetrySample {
   id: number;
@@ -88,8 +89,9 @@ export default function AnalyticsPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        kicker="Intelligence / Telemetry"
+        kicker="04 · CV Analytics · Telemetry"
         title="CV Analytics"
+        accentText="telemetry."
         description={`Measured inference duration, throughput, and person occupancy from your active browser session (${engineLabel}).`}
         actions={
           <div className="flex flex-wrap items-center gap-3">
@@ -106,6 +108,23 @@ export default function AnalyticsPage({
             <span className="text-xs font-mono tabular-nums text-[#94A3B8]">
               {summary.sampleCount} measured {summary.sampleCount === 1 ? 'frame' : 'frames'}
             </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                downloadTelemetrySamplesCsv(
+                  visibleSamples,
+                  windowSize === 'all'
+                    ? 'sightforge_telemetry'
+                    : `sightforge_telemetry_last_${windowSize}`
+                )
+              }
+              disabled={visibleSamples.length === 0}
+              aria-label="Export real-time detection telemetry as CSV"
+            >
+              <Download size={14} />
+              <span>Export CSV</span>
+            </Button>
           </div>
         }
       />

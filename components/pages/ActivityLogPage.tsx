@@ -77,8 +77,9 @@ export default function ActivityLogPage({
   return (
     <div className="sf-section-stack">
       <PageHeader
-        kicker="Intelligence / Session Ledger"
+        kicker="03 · Activity Log · Session Ledger"
         title="Activity Log"
+        accentText="ledger."
         description="Historical detection events captured when person count increases from zero during active inference in this browser session."
         actions={
           <>

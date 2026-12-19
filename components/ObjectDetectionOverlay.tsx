@@ -121,17 +121,23 @@ export function ObjectDetectionOverlay({
       : detections || [];
 
     const draw = () => {
-      const srcW = video?.videoWidth || sourceWidth || 1280;
-      const srcH = video?.videoHeight || sourceHeight || 720;
+      const srcW =
+        video && video.videoWidth > 0 ? video.videoWidth : sourceWidth || 1280;
+      const srcH =
+        video && video.videoHeight > 0 ? video.videoHeight : sourceHeight || 720;
 
       if (!srcW || !srcH) return;
 
       const rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
 
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
@@ -154,10 +160,10 @@ export function ObjectDetectionOverlay({
       );
 
       for (const det of visibleDetections) {
-        const x = offsetX + det.x1 * scaleX;
-        const y = offsetY + det.y1 * scaleY;
-        const w = (det.x2 - det.x1) * scaleX;
-        const h = (det.y2 - det.y1) * scaleY;
+        const x = Math.round(offsetX + det.x1 * scaleX);
+        const y = Math.round(offsetY + det.y1 * scaleY);
+        const w = Math.round((det.x2 - det.x1) * scaleX);
+        const h = Math.round((det.y2 - det.y1) * scaleY);
 
         if (w <= 0 || h <= 0) continue;
 
@@ -323,7 +329,7 @@ export function ObjectDetectionOverlay({
     <canvas
       ref={canvasRef}
       aria-label="Object detection overlay"
-      className="absolute inset-0 w-full h-full pointer-events-none z-10"
+      className="sf-media-crisp absolute inset-0 w-full h-full pointer-events-none z-10"
     />
   );
 }

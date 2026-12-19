@@ -10,7 +10,7 @@ export default function NotFound() {
           <Compass size={20} />
         </div>
         <div className="space-y-1.5">
-          <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.06em] text-[#94A3B8]">
+          <div className="sf-kicker text-[10px]">
             Route 404
           </div>
           <h1 className="text-lg font-bold text-[#F8FAFC] tracking-[-0.02em]">

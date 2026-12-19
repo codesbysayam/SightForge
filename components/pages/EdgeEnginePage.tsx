@@ -102,10 +102,11 @@ export default function EdgeEnginePage({
       : 'No frames processed yet';
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
-        kicker="System / Inference Diagnostics"
+        kicker="07 · Edge Engine · Diagnostics"
         title="Edge Engine"
+        accentText="diagnostics."
         description="Live browser inference engine state, execution backend, monotonic frame integrity, and recovery controls."
         actions={
           <>

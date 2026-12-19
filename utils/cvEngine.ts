@@ -45,18 +45,19 @@ export function isReasonablePersonBox(
   srcWidth: number,
   srcHeight: number
 ): boolean {
-  if (!isValidBoundingBox(box, 2400)) return false;
+  if (!isValidBoundingBox(box, 4000)) return false;
+
   const w = box.x2 - box.x1;
   const h = box.y2 - box.y1;
   const frameArea = Math.max(1, srcWidth * srcHeight);
   const areaRatio = (w * h) / frameArea;
 
-  // Reject tiny specks (< 0.5% of frame) and full-frame false triggers (> 96% of frame)
-  if (areaRatio < 0.005 || areaRatio > 0.96) return false;
+  // Reject small objects (bags/backpacks) and near-full-frame glare/false triggers
+  if (areaRatio < 0.015 || areaRatio > 0.94) return false;
 
-  // Person bounding boxes (full body, torso, or close-up portrait) generally have reasonable proportions
+  // Human proportions (portrait / upper-body / full-body)
   const aspect = w / Math.max(1, h);
-  if (aspect < 0.22 || aspect > 3.2) return false;
+  if (aspect < 0.25 || aspect > 2.2) return false;
 
   return true;
 }
@@ -143,8 +144,8 @@ export class GreedyIoUTracker {
 
   constructor(
     maxAge = 10,
-    matchThreshold = 0.25,
-    minHits = 2,
+    matchThreshold = 0.35,
+    minHits = 3,
     personOnly = true
   ) {
     this.maxAge = maxAge;
@@ -175,7 +176,7 @@ export class GreedyIoUTracker {
       (det) =>
         (!this.personOnly || det.className.trim().toLowerCase() === 'person') &&
         Number.isFinite(det.confidence) &&
-        isValidBoundingBox(det.bbox)
+        isValidBoundingBox(det.bbox, this.personOnly ? 4000 : 4)
     );
 
     const matchedTrackIndices = new Set<number>();
@@ -336,7 +337,7 @@ class CVModelEngine {
     const key = cameraId.trim() || 'default';
     let tracker = this.trackersByCamera.get(key);
     if (!tracker) {
-      tracker = new GreedyIoUTracker(10, this.iouThreshold, 2, true);
+      tracker = new GreedyIoUTracker(10, this.iouThreshold, 3, true);
       this.trackersByCamera.set(key, tracker);
     }
     return tracker;
@@ -459,10 +460,11 @@ class CVModelEngine {
     const activeModel = loaded.model;
 
     try {
+      const detectionFloor = Math.max(0.45, effectiveConfidence);
       const rawPredictions = await activeModel.detect(
         imageOrVideo,
-        20,
-        Math.max(0.05, effectiveConfidence * 0.7)
+        15,
+        detectionFloor
       );
 
       const targetClassLower = targetClasses.map((c) => c.trim().toLowerCase());
@@ -472,13 +474,13 @@ class CVModelEngine {
         if (!pred || !Array.isArray(pred.bbox) || pred.bbox.length < 4) {
           continue;
         }
-        if (!Number.isFinite(pred.score) || pred.score < effectiveConfidence) {
+        if (!Number.isFinite(pred.score) || pred.score < detectionFloor) {
           continue;
         }
 
         const predClass = String(pred.class || '').trim().toLowerCase();
 
-        // Strict person-only gating: reject every non-person class when personOnly is enabled
+        // Strict person-only gating: block backpack, handbag, suitcase, chair, couch, etc.
         if (personOnly && predClass !== 'person') {
           continue;
         }
@@ -502,11 +504,12 @@ class CVModelEngine {
           continue;
         }
 
-        const x1 = Math.max(0, bx);
-        const y1 = Math.max(0, by);
-        const x2 = Math.min(srcWidth, bx + bw);
-        const y2 = Math.min(srcHeight, by + bh);
-        const candidateBox: BoundingBox = { x1, y1, x2, y2 };
+        const candidateBox: BoundingBox = {
+          x1: Math.max(0, bx),
+          y1: Math.max(0, by),
+          x2: Math.min(srcWidth, bx + bw),
+          y2: Math.min(srcHeight, by + bh),
+        };
 
         const boxPasses = personOnly
           ? isReasonablePersonBox(candidateBox, srcWidth, srcHeight)

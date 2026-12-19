@@ -113,9 +113,9 @@ export function CVSettingsProvider({ children }: { children: React.ReactNode }) 
   // Debounced real-time sync to external FastAPI YOLOv8 backend when configured
   useEffect(() => {
     const backendBase = (publicConfig.backendUrl || '').trim().replace(/\/$/, '');
-    if (!backendBase || backendBase.startsWith('/api')) {
-      setBackendSyncState('local_only');
-      setBackendSyncError(null);
+    if (!backendBase || backendBase.startsWith('/gateway') || backendBase.startsWith('/api')) {
+      setBackendSyncState((prev) => (prev === 'local_only' ? prev : 'local_only'));
+      setBackendSyncError((prev) => (prev === null ? prev : null));
       return;
     }
 

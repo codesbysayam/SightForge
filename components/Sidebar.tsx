@@ -167,7 +167,7 @@ function EngineStatusPanel({
           {statusInfo.icon}
         </div>
         <p className="text-[11px] text-[#94A3B8] leading-relaxed">{statusInfo.detail}</p>
-        <div className="pt-2 border-t border-[rgba(226,232,240,0.08)] flex items-center justify-between text-[11px] font-mono text-[#CBD5E1]">
+        <div className="pt-2 border-t border-[rgba(226,232,240,0.08)] flex items-center justify-between text-[11px] sf-kpi text-[#CBD5E1]">
           <span className="truncate">{apiSummary}</span>
           <ArrowUpRight
             size={12}
@@ -217,11 +217,11 @@ export default function Sidebar({
       >
         {!compact && (
           <div className="min-w-0">
-            <span className="text-[11px] font-mono font-semibold tracking-[0.06em] uppercase text-[#38BDF8] block">
+            <span className="sf-kicker text-[10px] text-[#60A5FA] block">
               Workspace
             </span>
             {isDrawer && (
-              <span className="text-[12px] font-bold text-[#F8FAFC] block mt-0.5 truncate">
+              <span className="font-display text-[13px] font-semibold text-[#F8FAFC] block mt-0.5 truncate">
                 Edge Station 01
               </span>
             )}
@@ -265,7 +265,7 @@ export default function Sidebar({
         {WORKSPACE_NAV_GROUPS.map((group) => (
           <div key={group.section} className="space-y-1">
             {!compact ? (
-              <div className="px-3 pb-1 text-[10px] font-mono font-semibold uppercase tracking-[0.06em] text-[#94A3B8]">
+              <div className="px-3 pb-1 sf-kicker text-[10px]">
                 {group.section}
               </div>
             ) : (

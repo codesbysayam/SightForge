@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
+const READY_HEADERS = {
+  'Cache-Control': 'private, max-age=10',
+};
+
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store',
 };
@@ -33,7 +37,7 @@ export async function GET() {
         },
         timestamp,
       },
-      { status: 200, headers: NO_STORE_HEADERS }
+      { status: 200, headers: READY_HEADERS }
     );
   }
 
@@ -42,7 +46,7 @@ export async function GET() {
     : `${configuredBackend}/health/ready`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3500);
+  const timer = setTimeout(() => controller.abort(), 3000);
 
   try {
     const res = await fetch(probeUrl, {
@@ -83,7 +87,7 @@ export async function GET() {
         },
         timestamp,
       },
-      { status: backendReady ? 200 : 503, headers: NO_STORE_HEADERS }
+      { status: backendReady ? 200 : 503, headers: backendReady ? READY_HEADERS : NO_STORE_HEADERS }
     );
   } catch {
     return NextResponse.json(

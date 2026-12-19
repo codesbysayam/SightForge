@@ -47,7 +47,7 @@ export default function OverviewPage({
   onOpenActivityLog,
 }: OverviewPageProps) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <ProductStory
         onOpenLiveCameras={onOpenLiveCameras}
         onOpenSettings={onOpenSettings}
@@ -118,9 +118,10 @@ export default function OverviewPage({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section className="lg:col-span-7 sf-panel overflow-hidden">
           <div className="sf-panel__header">
-            <div>
-              <h2 className="text-sm font-bold text-[#F8FAFC]">Configured video sources</h2>
-              <p className="text-xs text-[#94A3B8] mt-0.5">
+            <div className="space-y-0.5">
+              <div className="sf-kicker text-[10px]">03 · Video Sources</div>
+              <h2 className="sf-h2 text-[15px] text-[#F8FAFC]">Configured video sources</h2>
+              <p className="text-xs text-[#94A3B8]">
                 Jump directly into any source in Live Cameras
               </p>
             </div>
@@ -200,7 +201,12 @@ export default function OverviewPage({
             <div className="sf-panel__header">
               <div className="flex items-center gap-2">
                 <Activity size={15} className="text-[#38BDF8]" />
-                <h2 className="text-sm font-bold text-[#F8FAFC]">Recent session activity</h2>
+                <div>
+                  <div className="sf-kicker text-[10px] leading-none">04 · Session Ledger</div>
+                  <h2 className="font-display text-sm font-semibold text-[#F8FAFC] mt-0.5">
+                    Recent session activity
+                  </h2>
+                </div>
               </div>
               <button
                 type="button"
@@ -243,8 +249,8 @@ export default function OverviewPage({
           </section>
 
           <section className="sf-panel p-5 space-y-3">
-            <h2 className="text-xs font-mono font-semibold uppercase tracking-[0.06em] text-[#94A3B8]">
-              Quick actions
+            <h2 className="sf-kicker text-[10px]">
+              05 · Quick actions
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <button
@@ -279,11 +285,12 @@ export default function OverviewPage({
       {/* Capability Boundary Matrix */}
       <section aria-label="Deployment mode comparison" className="sf-panel overflow-hidden">
         <div className="sf-panel__header">
-          <div>
-            <h2 className="text-sm font-bold text-[#F8FAFC]">
+          <div className="space-y-0.5">
+            <div className="sf-kicker text-[10px]">06 · Capability Matrix</div>
+            <h2 className="sf-h2 text-[15px] text-[#F8FAFC]">
               Browser-local inference vs. optional Python backend
             </h2>
-            <p className="text-xs text-[#94A3B8] mt-0.5">
+            <p className="text-xs text-[#94A3B8]">
               Clear separation between built-in client execution and self-hosted server
               pipelines.
             </p>

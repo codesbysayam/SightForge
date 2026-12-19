@@ -12,7 +12,7 @@ export async function GET() {
     {
       status: 200,
       headers: {
-        'Cache-Control': 'no-store',
+        'Cache-Control': 'private, max-age=10',
       },
     }
   );

@@ -49,8 +49,9 @@ export default function FleetGridPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        kicker="Monitoring / Channel Wall"
+        kicker="02 · Fleet Grid · Channel Wall"
         title="Fleet Grid"
+        accentText="channels."
         description="Configured local video sources, connection state, and source capabilities."
         actions={
           <>

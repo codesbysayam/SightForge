@@ -166,27 +166,38 @@ export function mapCameraError(
 
 function buildPrimaryConstraints(targetDeviceId?: string): MediaStreamConstraints {
   const baseVideo: MediaTrackConstraints = {
-    width: { ideal: 1280 },
-    height: { ideal: 720 },
+    width: { ideal: 1920, min: 1280 },
+    height: { ideal: 1080, min: 720 },
     frameRate: { ideal: 30, max: 30 },
   };
 
   if (targetDeviceId) {
-    return {
-      audio: false,
-      video: {
-        ...baseVideo,
-        deviceId: { exact: targetDeviceId },
-      },
-    };
+    baseVideo.deviceId = { ideal: targetDeviceId };
+  } else {
+    baseVideo.facingMode = { ideal: publicConfig.defaultCamera };
   }
 
   return {
     audio: false,
-    video: {
-      ...baseVideo,
-      facingMode: publicConfig.defaultCamera,
-    },
+    video: baseVideo,
+  };
+}
+
+function build720pFallbackConstraints(targetDeviceId?: string): MediaStreamConstraints {
+  const baseVideo: MediaTrackConstraints = {
+    width: { ideal: 1280 },
+    height: { ideal: 720 },
+  };
+
+  if (targetDeviceId) {
+    baseVideo.deviceId = { ideal: targetDeviceId };
+  } else {
+    baseVideo.facingMode = { ideal: publicConfig.defaultCamera };
+  }
+
+  return {
+    audio: false,
+    video: baseVideo,
   };
 }
 
@@ -197,6 +208,14 @@ function buildFallbackConstraints(targetDeviceId?: string): MediaStreamConstrain
   };
 }
 
+function isConstraintError(err: unknown): boolean {
+  const errName =
+    err instanceof DOMException || (err && typeof err === 'object' && 'name' in err)
+      ? String((err as { name?: unknown }).name || '')
+      : '';
+  return errName === 'OverconstrainedError' || errName === 'ConstraintNotSatisfiedError';
+}
+
 async function acquireStreamWithFallback(
   targetDeviceId?: string
 ): Promise<MediaStream> {
@@ -205,18 +224,23 @@ async function acquireStreamWithFallback(
       buildPrimaryConstraints(targetDeviceId)
     );
   } catch (err: unknown) {
-    const errName =
-      err instanceof DOMException || (err && typeof err === 'object' && 'name' in err)
-        ? String((err as { name?: unknown }).name || '')
-        : '';
-
-    // Gracefully fall back to browser-supported constraints if 1280x720@30fps or exact deviceId fails
-    if (errName === 'OverconstrainedError' || errName === 'ConstraintNotSatisfiedError') {
+    if (!isConstraintError(err)) {
+      throw err;
+    }
+    // Fall back smoothly to 1280x720 if the hardware camera does not support 1080p min/ideal constraints
+    try {
+      return await navigator.mediaDevices.getUserMedia(
+        build720pFallbackConstraints(targetDeviceId)
+      );
+    } catch (fallbackErr: unknown) {
+      if (!isConstraintError(fallbackErr)) {
+        throw fallbackErr;
+      }
+      // Final fallback to device default constraints
       return navigator.mediaDevices.getUserMedia(
         buildFallbackConstraints(targetDeviceId)
       );
     }
-    throw err;
   }
 }
 
@@ -370,10 +394,33 @@ export function useCamera() {
           throw new Error('Camera stream is not live.');
         }
 
+        if (typeof primaryTrack.applyConstraints === 'function') {
+          try {
+            await primaryTrack.applyConstraints({
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+            });
+          } catch {
+            // Hardware camera may not support 1080p; keep negotiated stream
+          }
+        }
+
+        if (requestIdRef.current !== requestId) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+
         const trackSettings = primaryTrack.getSettings?.();
         if (trackSettings?.deviceId) {
           setActiveDeviceId(trackSettings.deviceId);
         }
+
+        const negotiatedDims =
+          video.videoWidth > 0 && video.videoHeight > 0
+            ? { width: video.videoWidth, height: video.videoHeight }
+            : trackSettings?.width && trackSettings?.height
+            ? { width: trackSettings.width, height: trackSettings.height }
+            : dims;
 
         primaryTrack.onended = () => {
           if (requestIdRef.current !== requestId) return;
@@ -395,7 +442,7 @@ export function useCamera() {
           status: 'connected',
           error: null,
           stream,
-          dimensions: dims,
+          dimensions: negotiatedDims,
         });
       } catch (err: unknown) {
         releaseTracks();

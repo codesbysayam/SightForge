@@ -77,15 +77,20 @@ export default function ProductStory({
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-7">
             <div className="space-y-4">
-              <div className="sf-kicker">Workspace / Platform Overview</div>
-              <h1 className="text-[32px] sm:text-[42px] font-bold tracking-[-0.03em] text-[#F8FAFC] leading-[1.04]">
-                See. Track. Understand.
+              <p className="sf-kicker">01 · Real-Time Edge Vision</p>
+              <h1 className="sf-display text-[#F8FAFC]">
+                SIGHTFORGE
               </h1>
-              <p className="text-sm sm:text-[15px] text-[#CBD5E1] leading-relaxed max-w-xl">
-                A precision computer vision operations console built for transparent,
-                verifiable person detection. Run browser-local COCO-SSD inference immediately
-                on your webcam or connect an optional Python YOLOv8 backend for RTSP and
-                anatomical pose pipelines.
+              <p className="text-xl sm:text-2xl text-[#CBD5E1] leading-snug max-w-xl">
+                <span className="sf-serif-accent text-2xl sm:text-[32px] leading-none">
+                  See. Track. Understand.
+                </span>{' '}
+                <span className="text-sm sm:text-[15px] block mt-3 text-[#CBD5E1] leading-relaxed">
+                  A precision computer vision operations console built for transparent,
+                  verifiable person detection. Run browser-local COCO-SSD inference immediately
+                  on your webcam or connect an optional Python YOLOv8 backend for RTSP and
+                  anatomical pose pipelines.
+                </span>
               </p>
             </div>
 
@@ -167,14 +172,15 @@ export default function ProductStory({
       {/* Five-Stage Vision Pipeline */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
+          <div className="space-y-1">
+            <p className="sf-kicker">02 · Vision Pipeline</p>
             <h2 className="sf-h2 text-lg">Five-stage vision pipeline</h2>
             <p className="text-xs text-[#94A3B8] mt-0.5">
               Every frame flows through explicit acquisition, detection, tracking, state
               validation, and live operator control.
             </p>
           </div>
-          <span className="text-xs font-mono text-[#F59E0B]">Stages 01 to 05</span>
+          <span className="sf-kpi text-xs text-[#F59E0B]">Stages 01 to 05</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">

@@ -20,7 +20,7 @@ export interface ApiRequestOptions extends RequestInit {
 const TRANSIENT_STATUS_CODES = new Set([502, 503, 504]);
 
 function resolveApiBase(override?: string): string {
-  const raw = (override ?? publicConfig.apiUrl ?? '/api').trim();
+  const raw = (override ?? publicConfig.apiUrl ?? '/gateway').trim();
   return raw.replace(/\/$/, '');
 }
 
@@ -147,6 +147,14 @@ export async function apiRequest<T>(
         headers,
       });
     } catch (error: unknown) {
+      if (callerSignal?.aborted) {
+        throw error;
+      }
+
+      if (error instanceof ApiError && error.status === 429) {
+        throw error;
+      }
+
       if (
         error instanceof ApiError &&
         TRANSIENT_STATUS_CODES.has(error.status) &&
@@ -154,6 +162,7 @@ export async function apiRequest<T>(
       ) {
         attempt += 1;
         await new Promise((r) => setTimeout(r, 250 * attempt));
+        if (callerSignal?.aborted) throw error;
         continue;
       }
 
@@ -164,6 +173,7 @@ export async function apiRequest<T>(
       ) {
         attempt += 1;
         await new Promise((r) => setTimeout(r, 250 * attempt));
+        if (callerSignal?.aborted) throw error;
         continue;
       }
 

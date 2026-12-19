@@ -126,7 +126,7 @@ export default function CameraPermissionView({
         autoPlay
         muted
         playsInline
-        className="block w-full h-full object-contain bg-[#090D14]"
+        className="sf-media-crisp block w-full h-full object-contain bg-[#090D14]"
       />
 
       {status !== 'connected' && (

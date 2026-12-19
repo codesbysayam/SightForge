@@ -42,6 +42,8 @@ export default function nextConfig(phase: string): NextConfig {
     experimental: {
       optimizePackageImports: ["lucide-react", "recharts", "motion"],
       webpackMemoryOptimizations: true,
+      webpackBuildWorker: true,
+      parallelServerBuildTraces: true,
     },
     outputFileTracingExcludes: {
       "*": [

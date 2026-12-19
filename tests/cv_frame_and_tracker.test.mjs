@@ -302,29 +302,49 @@ test('Repository enforces single root Next.js app, modular TF.js deps, and produ
   assert.equal(fs.existsSync(path.join(root, 'public/llms.txt')), true);
 });
 
-test('Person-only tracker rejects tiny/extreme boxes, confirms at minHits=2, and keeps ID during motion', () => {
+test('Person-only tracker rejects tiny/full-frame/extreme boxes, enforces 0.45 floor, and confirms at minHits=3', () => {
   const isReasonablePersonBox = (box, srcW, srcH) => {
-    if (!isValidBoundingBox(box, 2400)) return false;
+    if (!isValidBoundingBox(box, 4000)) return false;
     const w = box.x2 - box.x1;
     const h = box.y2 - box.y1;
     const areaRatio = (w * h) / Math.max(1, srcW * srcH);
-    if (areaRatio < 0.005 || areaRatio > 0.96) return false;
+    if (areaRatio < 0.015 || areaRatio > 0.94) return false;
     const aspect = w / Math.max(1, h);
-    return aspect >= 0.22 && aspect <= 3.2;
+    return aspect >= 0.25 && aspect <= 2.2;
   };
 
-  // Too tiny for 1280x720 (< 2400 px / < 0.5%)
+  // Too tiny for 1280x720 (< 4000 px / < 1.5%)
   assert.equal(isReasonablePersonBox({ x1: 10, y1: 10, x2: 40, y2: 50 }, 1280, 720), false);
-  // Extreme horizontal glare bar
+  // Small bag/backpack (~100x100 = 10000 px, ~1.08% of 1280x720 < 1.5%)
+  assert.equal(isReasonablePersonBox({ x1: 100, y1: 400, x2: 200, y2: 500 }, 1280, 720), false);
+  // Near full-frame glare (> 94% of 1280x720)
+  assert.equal(isReasonablePersonBox({ x1: 5, y1: 5, x2: 1275, y2: 715 }, 1280, 720), false);
+  // Extreme horizontal bar (aspect = 8.0 > 2.2)
   assert.equal(isReasonablePersonBox({ x1: 0, y1: 0, x2: 800, y2: 100 }, 1280, 720), false);
   // Valid upper-body / full-body person box
   assert.equal(isReasonablePersonBox({ x1: 200, y1: 120, x2: 520, y2: 680 }, 1280, 720), true);
 
-  // Verify utils/cvEngine.ts exports upgraded PersonOnlyTracker & strict personOnly default
+  // Verify utils/cvEngine.ts exports upgraded PersonOnlyTracker, strict floor, and minHits=3
   const cvEngineSrc = fs.readFileSync(path.join(process.cwd(), 'utils/cvEngine.ts'), 'utf8');
   assert.match(cvEngineSrc, /export function isReasonablePersonBox/);
+  assert.match(cvEngineSrc, /isValidBoundingBox\(box,\s*4000\)/);
+  assert.match(cvEngineSrc, /areaRatio < 0\.015 \|\| areaRatio > 0\.94/);
+  assert.match(cvEngineSrc, /aspect < 0\.25 \|\| aspect > 2\.2/);
   assert.match(cvEngineSrc, /export \{ GreedyIoUTracker as PersonOnlyTracker \}/);
+  assert.match(cvEngineSrc, /Math\.max\(0\.45,\s*effectiveConfidence\)/);
   assert.match(cvEngineSrc, /personOnly = true/);
-  assert.match(cvEngineSrc, /minHits = 2/);
+  assert.match(cvEngineSrc, /minHits = 3/);
   assert.match(cvEngineSrc, /maxAge = 10/);
+  assert.match(cvEngineSrc, /new GreedyIoUTracker\(10,\s*this\.iouThreshold,\s*3,\s*true\)/);
+  assert.match(cvEngineSrc, /activeModel\.detect\(\s*imageOrVideo,\s*15,\s*detectionFloor\s*\)/);
+
+  // Verify components/CameraStream.tsx passes ['Person'] and personOnly=true strictly
+  const cameraStreamSrc = fs.readFileSync(
+    path.join(process.cwd(), 'components/CameraStream.tsx'),
+    'utf8'
+  );
+  assert.match(
+    cameraStreamSrc,
+    /cvEngine\.detectFrame\([\s\S]*?\['Person'\],\s*selectedCam\.id,\s*true\s*\)/
+  );
 });

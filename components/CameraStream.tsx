@@ -30,6 +30,7 @@ import {
   StatusBadge,
   ErrorState,
   SearchInput,
+  SelectField,
   Button,
   type StatusTone,
 } from './ui';
@@ -48,7 +49,10 @@ import {
   resolveHealthUrl,
   type BackendHealth,
 } from '../lib/api/health';
-import { downloadActivityEventsCsv } from '../utils/csvExport';
+import {
+  downloadActivityEventsCsv,
+  downloadTelemetryAndLogsCsv,
+} from '../utils/csvExport';
 import type { TelemetrySample } from './pages/AnalyticsPage';
 
 export const CLASS_COLORS: Record<string, string> = {
@@ -146,6 +150,7 @@ export interface CameraStreamProps {
   onSelectCameraId?: (id: string) => void;
   onCamerasChange?: (cameras: CameraData[]) => void;
   sessionEvents?: ActivityEvent[];
+  telemetrySamples?: TelemetrySample[];
   onEventLogged?: (event: ActivityEvent) => void;
   onTelemetrySample?: (sample: TelemetrySample, cameraName: string) => void;
   onWebcamStateChange?: (state: {
@@ -174,6 +179,7 @@ export default function CameraStream({
   onSelectCameraId,
   onCamerasChange,
   sessionEvents,
+  telemetrySamples,
   onEventLogged,
   onTelemetrySample,
   onWebcamStateChange,
@@ -197,6 +203,10 @@ export default function CameraStream({
   const [cameras] = useState<CameraData[]>(INITIAL_CAMERAS);
   const [selectedCam, setSelectedCam] = useState<CameraData>(INITIAL_CAMERAS[0]);
   const [cameraSearch, setCameraSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'standby'>('all');
+  const [detectionFilter, setDetectionFilter] = useState<
+    'all' | 'active' | 'none' | 'multi'
+  >('all');
   const [isPlaying, setIsPlaying] = useState(true);
   const [showAnnotations, setShowAnnotations] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
@@ -256,6 +266,11 @@ export default function CameraStream({
   const prevPersonCountRef = useRef<number>(0);
   const inFlightRef = useRef<boolean>(false);
   const lastFrameTimestampRef = useRef<number>(0);
+  const apiHealthRef = useRef<BackendHealth | null>(null);
+  const healthInFlightRef = useRef<boolean>(false);
+  const lastHealthCheckAtRef = useRef<number>(0);
+  const healthAbortRef = useRef<AbortController | null>(null);
+  const healthAttemptRef = useRef<number>(0);
 
   const formattedLastFrameTime =
     cvFrame.timestamp > 0
@@ -349,30 +364,79 @@ export default function CameraStream({
 
   const runApiHealthCheck = useCallback(
     async (signal?: AbortSignal) => {
+      const now = Date.now();
+      const prevCheckAt = lastHealthCheckAtRef.current;
+      const isInitialCheck = prevCheckAt === 0;
+      const elapsed = now - prevCheckAt;
+
+      if (healthInFlightRef.current) {
+        return;
+      }
+      if (!isInitialCheck && elapsed < 2000) {
+        return;
+      }
+
+      const attemptId = ++healthAttemptRef.current;
+      healthInFlightRef.current = true;
+      lastHealthCheckAtRef.current = now;
+
+      let localController: AbortController | null = null;
+      let activeSignal = signal;
+      if (!activeSignal) {
+        healthAbortRef.current?.abort();
+        localController = new AbortController();
+        healthAbortRef.current = localController;
+        activeSignal = localController.signal;
+      }
+
       setIsCheckingApi(true);
-      onApiHealthChange?.(apiHealth, true);
+      onApiHealthChange?.(apiHealthRef.current, true);
       try {
         const healthUrl = resolveHealthUrl(publicConfig.apiUrl);
-        const res = await checkBackendHealth(healthUrl, { timeoutMs: 8000, signal });
-        if (!signal?.aborted) {
+        const res = await checkBackendHealth(healthUrl, {
+          timeoutMs: 8000,
+          signal: activeSignal,
+        });
+        if (!activeSignal.aborted && healthAttemptRef.current === attemptId) {
+          apiHealthRef.current = res;
           setApiHealth(res);
           onApiHealthChange?.(res, false);
         }
       } finally {
-        if (!signal?.aborted) {
-          setIsCheckingApi(false);
+        if (healthAttemptRef.current === attemptId) {
+          healthInFlightRef.current = false;
+          if (!activeSignal.aborted) {
+            setIsCheckingApi(false);
+          } else if (apiHealthRef.current === null && prevCheckAt === 0) {
+            lastHealthCheckAtRef.current = 0;
+          }
+        }
+        if (localController && healthAbortRef.current === localController) {
+          healthAbortRef.current = null;
         }
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [onApiHealthChange]
   );
 
   useEffect(() => {
     const controller = new AbortController();
     runApiHealthCheck(controller.signal);
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      if (apiHealthRef.current === null) {
+        healthInFlightRef.current = false;
+        lastHealthCheckAtRef.current = 0;
+      }
+    };
   }, [runApiHealthCheck, apiHealthCheckTrigger]);
+
+  useEffect(() => {
+    return () => {
+      healthAbortRef.current?.abort();
+      healthAbortRef.current = null;
+    };
+  }, []);
 
   const handleRetryEngine = useCallback(() => {
     cvEngine.resetModel();
@@ -407,6 +471,33 @@ export default function CameraStream({
       }
     }
   }, [selectedCam.id, selectedCam.source_type, cameraStatus, cameraDimensions, resetFrame]);
+
+  useEffect(() => {
+    if (selectedCam.source_type !== 'hardware_webcam' || cameraStatus !== 'connected') {
+      return;
+    }
+    const videoEl = webcamVideoRef.current;
+    if (!videoEl) return;
+
+    const syncVideoDims = () => {
+      if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+        setSourceDimensions((prev) =>
+          prev.width === videoEl.videoWidth && prev.height === videoEl.videoHeight
+            ? prev
+            : { width: videoEl.videoWidth, height: videoEl.videoHeight }
+        );
+      }
+    };
+
+    videoEl.addEventListener('resize', syncVideoDims);
+    videoEl.addEventListener('loadedmetadata', syncVideoDims);
+    syncVideoDims();
+
+    return () => {
+      videoEl.removeEventListener('resize', syncVideoDims);
+      videoEl.removeEventListener('loadedmetadata', syncVideoDims);
+    };
+  }, [selectedCam.source_type, cameraStatus, webcamVideoRef]);
 
   const engineStatus: CVEngineStatus = (() => {
     if (cvError) {
@@ -580,12 +671,14 @@ export default function CameraStream({
         const t1 = performance.now();
         const inferenceTime = Math.round((t1 - t0) * 10) / 10;
         const personDetections = rawDetections.filter(
-          (d) => d.class_name.trim().toLowerCase() === 'person'
+          (d) =>
+            d.class_name.trim().toLowerCase() === 'person' &&
+            Number.isFinite(d.confidence)
         );
         const realPersonCount = personDetections.length;
         const realTrackedCount = new Set(
           personDetections
-            .filter((d) => d.track_id != null)
+            .filter((d) => d.track_id != null && Number.isFinite(Number(d.track_id)))
             .map((d) => d.track_id)
         ).size;
 
@@ -751,17 +844,56 @@ export default function CameraStream({
     }
   };
 
-  const filteredCameras = cameras.filter(
-    (c) =>
-      c.name.toLowerCase().includes(cameraSearch.toLowerCase()) ||
-      c.location.toLowerCase().includes(cameraSearch.toLowerCase())
-  );
-
   const isSelectedWebcam = selectedCam.source_type === 'hardware_webcam';
   const isSelectedDemo = selectedCam.source_type === 'demo_image';
   const isInferenceActive =
     !cvError &&
     ((isSelectedWebcam && cameraStatus === 'connected') || isSelectedDemo);
+
+  const getCameraActiveState = (cam: CameraData): 'live' | 'standby' => {
+    if (cam.source_type === 'hardware_webcam') {
+      return cameraStatus === 'connected' ? 'live' : 'standby';
+    }
+    return cam.is_active && cam.device_status === 'connected' ? 'live' : 'standby';
+  };
+
+  const getCameraDetectionCount = (cam: CameraData): number => {
+    if (cam.id === selectedCam.id && isInferenceActive && hasValidInference) {
+      return personCount;
+    }
+    return cam.active_tracks;
+  };
+
+  const filteredCameras = cameras.filter((c) => {
+    const query = cameraSearch.trim().toLowerCase();
+    const matchesQuery =
+      !query ||
+      c.name.toLowerCase().includes(query) ||
+      c.location.toLowerCase().includes(query);
+    if (!matchesQuery) return false;
+
+    const feedStatus = getCameraActiveState(c);
+    if (statusFilter !== 'all' && feedStatus !== statusFilter) {
+      return false;
+    }
+
+    const count = getCameraDetectionCount(c);
+    if (detectionFilter === 'active' && count <= 0) return false;
+    if (detectionFilter === 'none' && count !== 0) return false;
+    if (detectionFilter === 'multi' && count < 2) return false;
+
+    return true;
+  });
+
+  const hasActiveSourceFilters =
+    cameraSearch.trim().length > 0 ||
+    statusFilter !== 'all' ||
+    detectionFilter !== 'all';
+
+  const exportableEvents = sessionEvents ?? events;
+  const exportableSamples = telemetrySamples ?? [];
+  const hasCombinedExportData =
+    exportableEvents.length > 0 || exportableSamples.length > 0;
 
   const connectedSourcesCount = cameras.filter(
     (c) => c.source_type === 'hardware_webcam' && cameraStatus === 'connected'
@@ -770,8 +902,12 @@ export default function CameraStream({
   const activeResolution =
     isSelectedDemo
       ? '1280 × 720'
-      : isSelectedWebcam && cameraStatus === 'connected' && cameraDimensions
-      ? `${cameraDimensions.width} × ${cameraDimensions.height}`
+      : isSelectedWebcam && cameraStatus === 'connected'
+      ? sourceDimensions.width > 0 && sourceDimensions.height > 0
+        ? `${sourceDimensions.width} × ${sourceDimensions.height}`
+        : cameraDimensions
+        ? `${cameraDimensions.width} × ${cameraDimensions.height}`
+        : 'Negotiating...'
       : 'Not streaming';
 
   const toolbarStatus: { label: string; tone: StatusTone } = cvError
@@ -794,11 +930,28 @@ export default function CameraStream({
   return (
     <div className="space-y-5 font-sans">
       <PageHeader
-        kicker="Monitoring / Video Intelligence"
+        kicker="01 · Live Cameras · Monitoring"
         title="Live Cameras"
+        accentText="real-time."
         description="Run real-time COCO-SSD person detection on your local browser camera or inspect the static demo frame."
         actions={
           <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                downloadTelemetryAndLogsCsv(
+                  exportableSamples,
+                  exportableEvents,
+                  'sightforge_telemetry_logs'
+                )
+              }
+              disabled={!hasCombinedExportData}
+              aria-label="Export real-time detection telemetry and logs as CSV"
+            >
+              <Download size={14} />
+              <span>Export telemetry CSV</span>
+            </Button>
             {isSelectedWebcam && demoSource && (
               <Button
                 variant="secondary"
@@ -848,6 +1001,70 @@ export default function CameraStream({
               ariaLabel="Filter video sources"
             />
 
+            <div className="space-y-2">
+              <div
+                role="group"
+                aria-label="Filter camera feeds by active status"
+                className="grid grid-cols-3 gap-1 p-1 rounded-[8px] bg-[#131925] border border-[rgba(226,232,240,0.14)]"
+              >
+                {(
+                  [
+                    { key: 'all', label: 'All' },
+                    { key: 'live', label: 'Live' },
+                    { key: 'standby', label: 'Standby' },
+                  ] as const
+                ).map((option) => {
+                  const active = statusFilter === option.key;
+                  return (
+                    <button
+                      key={option.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setStatusFilter(option.key)}
+                      className={`px-2 py-1 rounded-[6px] text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                        active
+                          ? 'bg-[#3B82F6] text-white'
+                          : 'text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1E2738]'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <SelectField
+                  aria-label="Filter camera feeds by detection count"
+                  value={detectionFilter}
+                  onChange={(e) =>
+                    setDetectionFilter(
+                      e.target.value as 'all' | 'active' | 'none' | 'multi'
+                    )
+                  }
+                  className="text-[11px] min-h-[34px] py-1"
+                >
+                  <option value="all">Detections: Any count</option>
+                  <option value="active">Detections: 1+ people</option>
+                  <option value="multi">Detections: 2+ people</option>
+                  <option value="none">Detections: 0 (clear)</option>
+                </SelectField>
+                {hasActiveSourceFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCameraSearch('');
+                      setStatusFilter('all');
+                      setDetectionFilter('all');
+                    }}
+                    className="text-[11px] font-semibold text-[#38BDF8] hover:text-[#93C5FD] whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
+
             <div className="space-y-2.5">
               {filteredCameras.map((cam) => {
                 const isSelected = selectedCam.id === cam.id;
@@ -877,13 +1094,19 @@ export default function CameraStream({
                 }
 
                 const cardResolution =
-                  isWebcamCard && cameraStatus === 'connected' && cameraDimensions
-                    ? `${cameraDimensions.width} × ${cameraDimensions.height}`
+                  isWebcamCard && cameraStatus === 'connected'
+                    ? sourceDimensions.width > 0 && sourceDimensions.height > 0
+                      ? `${sourceDimensions.width} × ${sourceDimensions.height}`
+                      : cameraDimensions
+                      ? `${cameraDimensions.width} × ${cameraDimensions.height}`
+                      : cam.resolution
                     : cam.resolution;
 
                 const cardTimestamp =
                   isSelected && formattedLastFrameTime
                     ? formattedLastFrameTime
+                    : isWebcamCard && cameraStatus === 'connected'
+                    ? 'Warming up...'
                     : isDemoCard
                     ? 'Static asset'
                     : 'Not streaming';
@@ -950,8 +1173,25 @@ export default function CameraStream({
               })}
 
               {filteredCameras.length === 0 && (
-                <div className="py-6 text-center text-xs text-[#94A3B8]">
-                  No video sources match &ldquo;{cameraSearch}&rdquo;.
+                <div className="py-6 text-center text-xs text-[#94A3B8] space-y-2">
+                  <p>
+                    {cameraSearch.trim()
+                      ? `No video sources match "${cameraSearch}".`
+                      : 'No video sources match the selected status or detection filters.'}
+                  </p>
+                  {hasActiveSourceFilters && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCameraSearch('');
+                        setStatusFilter('all');
+                        setDetectionFilter('all');
+                      }}
+                      className="text-[#38BDF8] hover:text-[#93C5FD] font-semibold cursor-pointer"
+                    >
+                      Reset source filters
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -1162,7 +1402,7 @@ export default function CameraStream({
                       });
                     }
                   }}
-                  className="absolute inset-0 w-full h-full object-contain bg-[#090D14]"
+                  className="sf-media-crisp absolute inset-0 w-full h-full object-contain bg-[#090D14]"
                 />
               )}
 
@@ -1208,8 +1448,12 @@ export default function CameraStream({
                   <span className="font-mono tabular-nums font-semibold text-[#F8FAFC]">
                     {isSelectedDemo
                       ? 'Static image'
-                      : isSelectedWebcam && cameraStatus === 'connected' && liveFps !== null
-                      ? `${liveFps} FPS`
+                      : isSelectedWebcam && cameraStatus === 'connected'
+                      ? liveFps !== null
+                        ? `${liveFps} FPS`
+                        : isModelInitializing
+                        ? 'Warming up...'
+                        : 'Starting...'
                       : 'Not streaming'}
                   </span>
                 </div>

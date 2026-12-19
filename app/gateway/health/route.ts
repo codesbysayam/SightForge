@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
-const NO_STORE_HEADERS = {
-  'Cache-Control': 'no-store',
+const HEALTH_HEADERS = {
+  'Cache-Control': 'private, max-age=10',
 };
 
 export async function GET() {
@@ -27,7 +27,7 @@ export async function GET() {
         message: 'Gateway service online (Local Edge mode).',
         timestamp,
       },
-      { status: 200, headers: NO_STORE_HEADERS }
+      { status: 200, headers: HEALTH_HEADERS }
     );
   }
 
@@ -37,7 +37,7 @@ export async function GET() {
     : `${configuredBackend}/health/ready`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3500);
+  const timer = setTimeout(() => controller.abort(), 3000);
 
   try {
     const res = await fetch(probeUrl, {
@@ -59,7 +59,7 @@ export async function GET() {
           message: 'Configured backend returned a non-JSON response.',
           timestamp,
         },
-        { status: 200, headers: NO_STORE_HEADERS }
+        { status: 200, headers: HEALTH_HEADERS }
       );
     }
 
@@ -74,7 +74,7 @@ export async function GET() {
           message: `Configured backend returned HTTP ${res.status}.`,
           timestamp,
         },
-        { status: 200, headers: NO_STORE_HEADERS }
+        { status: 200, headers: HEALTH_HEADERS }
       );
     }
 
@@ -99,7 +99,7 @@ export async function GET() {
           : 'Configured backend reported degraded status.',
         timestamp,
       },
-      { status: 200, headers: NO_STORE_HEADERS }
+      { status: 200, headers: HEALTH_HEADERS }
     );
   } catch {
     return NextResponse.json(
@@ -108,10 +108,10 @@ export async function GET() {
         frontend_api: 'ok',
         backend_status: 'unreachable',
         mode: 'remote-backend',
-        message: 'Frontend API is online, but configured remote backend is unreachable.',
+        message: 'Gateway service is online, but configured remote backend is unreachable.',
         timestamp,
       },
-      { status: 200, headers: NO_STORE_HEADERS }
+      { status: 200, headers: HEALTH_HEADERS }
     );
   } finally {
     clearTimeout(timer);

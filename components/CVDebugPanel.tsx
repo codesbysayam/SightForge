@@ -32,7 +32,7 @@ export default function CVDebugPanel({
       } else {
         setFrameAgeMs(0);
       }
-    }, 100);
+    }, 250);
     return () => clearInterval(timer);
   }, [cvFrame.timestamp]);
 

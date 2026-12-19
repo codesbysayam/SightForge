@@ -27,7 +27,7 @@ export function MetricCard({
 }: MetricCardProps) {
   return (
     <div className={`bg-[#171E2C] p-4 sm:p-5 space-y-1.5 min-w-0 ${className}`.trim()}>
-      <div className="text-xs font-medium text-[#94A3B8] truncate">{label}</div>
+      <div className="sf-kicker text-[10px] truncate">{label}</div>
       <div
         className={`sf-kpi-lg text-[24px] sm:text-[28px] truncate ${VALUE_TONE_CLASS[valueTone]}`}
       >

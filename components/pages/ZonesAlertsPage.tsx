@@ -79,8 +79,9 @@ export default function ZonesAlertsPage({
   return (
     <div className="sf-section-stack">
       <PageHeader
-        kicker="Intelligence / Rules & Alerts"
+        kicker="05 · Zones & Alerts · Rules"
         title="Zones & Alerts"
+        accentText="rules."
         description="Real-time browser-session occupancy rules evaluated against verified person counts."
         actions={
           <div className="text-xs font-mono tabular-nums text-[#CBD5E1]">

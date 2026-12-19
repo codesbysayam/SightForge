@@ -215,10 +215,10 @@ export default function Header({
           >
             <SightforgeMark size={34} />
             <div className="min-w-0">
-              <div className="font-display font-bold text-[15px] tracking-[-0.025em] text-[#F8FAFC] whitespace-nowrap leading-none">
+              <div className="font-display font-bold uppercase text-[15px] tracking-[-0.02em] text-[#F8FAFC] whitespace-nowrap leading-none">
                 {BRAND.name}
               </div>
-              <div className="hidden sm:block text-[11px] font-medium text-[#94A3B8] leading-none mt-1.5 whitespace-nowrap">
+              <div className="hidden sm:block font-mono text-[10px] tracking-[0.06em] uppercase text-[#94A3B8] leading-none mt-1.5 whitespace-nowrap">
                 <span className="lg:hidden">{activePageLabel}</span>
                 <span className="hidden lg:inline">Computer Vision Workspace</span>
               </div>
@@ -315,10 +315,10 @@ export default function Header({
         <div className="flex items-center gap-3 sm:gap-4 shrink-0">
           <div className="hidden md:flex items-center gap-4 lg:gap-5">
             <div className="flex flex-col items-end leading-none">
-              <span className="text-[10px] font-medium text-[#94A3B8] whitespace-nowrap">
+              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#94A3B8] whitespace-nowrap">
                 Stream status
               </span>
-              <span className="text-[12px] font-semibold text-[#F8FAFC] mt-1 flex items-center gap-1.5 whitespace-nowrap">
+              <span className="sf-kpi text-[12px] text-[#F8FAFC] mt-1 flex items-center gap-1.5 whitespace-nowrap">
                 {activeCameraCount > 0 && (
                   <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
                 )}
@@ -333,7 +333,7 @@ export default function Header({
                   className="h-6 w-px bg-[rgba(226,232,240,0.12)]"
                 />
                 <div className="flex flex-col items-end leading-none">
-                  <span className="text-[10px] font-medium text-[#94A3B8] whitespace-nowrap">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#94A3B8] whitespace-nowrap">
                     Visible tracks
                   </span>
                   <span className="sf-kpi text-[13px] text-[#38BDF8] mt-1 whitespace-nowrap">
@@ -350,7 +350,7 @@ export default function Header({
                   className="hidden xl:inline-block h-6 w-px bg-[rgba(226,232,240,0.12)]"
                 />
                 <div className="hidden xl:flex flex-col items-end leading-none">
-                  <span className="text-[10px] font-medium text-[#94A3B8] whitespace-nowrap">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#94A3B8] whitespace-nowrap">
                     Inference time
                   </span>
                   <span className="sf-kpi text-[13px] text-[#F59E0B] mt-1 whitespace-nowrap">

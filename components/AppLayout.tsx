@@ -23,6 +23,7 @@ import { createEmptyCVFrame } from '../hooks/useCVFrame';
 import type { CVEngineStatus } from '../utils/cvEngine';
 import type { BackendHealth } from '../lib/api/health';
 import type { CameraStatus } from '../hooks/useCamera';
+import { useThrottledTrigger } from '../hooks/useThrottledTrigger';
 
 const TabLoadingFallback = () => (
   <LoadingState variant="skeleton" label="Loading workspace view..." />
@@ -72,6 +73,8 @@ export default function AppLayout() {
   const [isCheckingApi, setIsCheckingApi] = useState<boolean>(false);
   const [apiHealthCheckTrigger, setApiHealthCheckTrigger] = useState<number>(0);
   const [engineRetryTrigger, setEngineRetryTrigger] = useState<number>(0);
+  const throttledHealthTrigger = useThrottledTrigger(2000);
+  const throttledEngineTrigger = useThrottledTrigger(2000);
 
   const [webcamState, setWebcamState] = useState<{
     status: CameraStatus;
@@ -141,7 +144,42 @@ export default function AppLayout() {
       engineStatus: CVEngineStatus;
       engineLabel: string;
     }) => {
-      setHeaderMetrics(metrics);
+      setHeaderMetrics((prev) => {
+        if (
+          prev.activeCameraCount === metrics.activeCameraCount &&
+          prev.totalCameraCount === metrics.totalCameraCount &&
+          prev.totalTracks === metrics.totalTracks &&
+          prev.hasValidInference === metrics.hasValidInference &&
+          prev.liveLatencyMs === metrics.liveLatencyMs &&
+          prev.engineStatus === metrics.engineStatus &&
+          prev.engineLabel === metrics.engineLabel
+        ) {
+          return prev;
+        }
+        return metrics;
+      });
+    },
+    []
+  );
+
+  const handleWebcamStateChange = useCallback(
+    (next: {
+      status: CameraStatus;
+      resolution: string | null;
+      liveFps: number | null;
+      lastFrameTime: string | null;
+    }) => {
+      setWebcamState((prev) => {
+        if (
+          prev.status === next.status &&
+          prev.resolution === next.resolution &&
+          prev.liveFps === next.liveFps &&
+          prev.lastFrameTime === next.lastFrameTime
+        ) {
+          return prev;
+        }
+        return next;
+      });
     },
     []
   );
@@ -234,6 +272,14 @@ export default function AppLayout() {
     );
   }, []);
 
+  const handleRecheckApi = useCallback(() => {
+    throttledHealthTrigger(setApiHealthCheckTrigger);
+  }, [throttledHealthTrigger]);
+
+  const handleRetryEngine = useCallback(() => {
+    throttledEngineTrigger(setEngineRetryTrigger);
+  }, [throttledEngineTrigger]);
+
   return (
     <CVSettingsProvider>
       <div className="flex flex-col min-h-screen bg-[#0F141E] text-[#F8FAFC]">
@@ -302,9 +348,10 @@ export default function AppLayout() {
                 onSelectCameraId={setSelectedCameraId}
                 onCamerasChange={setCameras}
                 sessionEvents={events}
+                telemetrySamples={telemetrySamples}
                 onEventLogged={handleEventLogged}
                 onTelemetrySample={handleTelemetrySample}
-                onWebcamStateChange={setWebcamState}
+                onWebcamStateChange={handleWebcamStateChange}
                 onApiHealthChange={handleApiHealthChange}
                 apiHealthCheckTrigger={apiHealthCheckTrigger}
                 engineRetryTrigger={engineRetryTrigger}
@@ -395,7 +442,7 @@ export default function AppLayout() {
                   isCheckingApi={isCheckingApi}
                   isSidebarCollapsed={isSidebarCollapsed}
                   onToggleSidebarCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
-                  onRecheckApi={() => setApiHealthCheckTrigger((n) => n + 1)}
+                  onRecheckApi={handleRecheckApi}
                   onOpenLiveCameras={() => handleSelectTab('cameras')}
                   onOpenEdgeEngine={() => handleSelectTab('edge-engine')}
                 />
@@ -408,8 +455,8 @@ export default function AppLayout() {
                   snapshot={engineSnapshot}
                   apiHealth={apiHealth}
                   isCheckingApi={isCheckingApi}
-                  onRetryEngine={() => setEngineRetryTrigger((n) => n + 1)}
-                  onRecheckApi={() => setApiHealthCheckTrigger((n) => n + 1)}
+                  onRetryEngine={handleRetryEngine}
+                  onRecheckApi={handleRecheckApi}
                   onOpenLiveCameras={() => handleSelectTab('cameras')}
                 />
               </PageTransition>

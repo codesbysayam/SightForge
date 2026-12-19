@@ -32,10 +32,11 @@ export default function SettingsPage({
   onOpenEdgeEngine,
 }: SettingsPageProps) {
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
-        kicker="System / Configuration"
+        kicker="06 · System Settings · Configuration"
         title="System Settings"
+        accentText="thresholds."
         description="Configure detection thresholds, workspace preferences, and inspect configured defaults alongside observed runtime state."
         actions={
           <Button variant="primary" onClick={onOpenLiveCameras}>
@@ -69,7 +70,7 @@ export default function SettingsPage({
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
               <dt className="text-[#CBD5E1]">Target capture profile</dt>
-              <dd className="font-mono text-[#F8FAFC]">1280 × 720 · 30 fps (fallback safe)</dd>
+              <dd className="font-mono text-[#F8FAFC]">1920 × 1080 · 30 fps (720p fallback)</dd>
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
               <dt className="text-[#CBD5E1]">Permission trigger</dt>
