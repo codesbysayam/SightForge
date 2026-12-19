@@ -1,7 +1,7 @@
 # Optional NVIDIA GPU overlay:
 # docker compose -f docker/docker-compose.prod.yml -f docker/docker-compose.gpu.yml up -d --build
 services:
-  ai_engine:
+  vision_engine:
     environment:
       - CV_DEVICE=cuda
     deploy:

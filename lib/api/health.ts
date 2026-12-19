@@ -15,9 +15,9 @@ export interface CheckBackendHealthOptions {
 }
 
 export function resolveHealthUrl(configuredApiUrl?: string): string {
-  const raw = (configuredApiUrl ?? '/api').trim().replace(/\/$/, '');
-  if (!raw || raw === '/api') {
-    return '/api/health';
+  const raw = (configuredApiUrl ?? '/gateway').trim().replace(/\/$/, '');
+  if (!raw || raw === '/gateway' || raw === '/api') {
+    return '/gateway/health';
   }
 
   // Prevent browser mixed-content failures when an HTTPS deployment has a stale localhost API URL
@@ -27,7 +27,7 @@ export function resolveHealthUrl(configuredApiUrl?: string): string {
       window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     const isInsecureLocalTarget = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(raw);
     if (isHttpsPage && !isLocalHostPage && isInsecureLocalTarget) {
-      return '/api/health';
+      return '/gateway/health';
     }
   }
 
@@ -131,7 +131,7 @@ export async function checkBackendHealth(
         mode,
         message:
           mode === 'local-edge'
-            ? 'Frontend API online (Local Edge mode).'
+            ? 'Gateway service online (Local Edge mode).'
             : 'Backend is reachable.',
       };
     }

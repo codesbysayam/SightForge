@@ -99,8 +99,8 @@ export default function OverviewPage({
             apiHealth
               ? apiHealth.mode === 'local-edge'
                 ? 'Local edge mode active'
-                : `Remote API ${apiHealth.status}`
-              : 'Checking API health...'
+                : `Remote node ${apiHealth.status}`
+              : 'Checking node health...'
           }
           valueTone={
             engineStatus === 'READY'
@@ -129,7 +129,7 @@ export default function OverviewPage({
               onClick={onOpenLiveCameras}
               className="inline-flex items-center gap-1 text-xs font-semibold text-[#38BDF8] hover:text-[#93C5FD] cursor-pointer"
             >
-              <span>Open studio</span>
+              <span>Open workspace</span>
               <ArrowUpRight size={14} />
             </button>
           </div>
@@ -296,7 +296,7 @@ export default function OverviewPage({
               <tr className="border-b border-[rgba(226,232,240,0.1)] bg-[#131925] text-[#94A3B8]">
                 <th className="py-3 px-5 font-semibold">Capability</th>
                 <th className="py-3 px-5 font-semibold">Browser-Local Edge (Default)</th>
-                <th className="py-3 px-5 font-semibold">Optional FastAPI + AI Backend</th>
+                <th className="py-3 px-5 font-semibold">Optional YOLOv8 Vision Backend</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[rgba(226,232,240,0.08)] text-[#F8FAFC]">
@@ -333,7 +333,7 @@ export default function OverviewPage({
                 <td className="py-3 px-5 text-[#CBD5E1]">Multi-channel RTSP / RTSPS ingestion</td>
               </tr>
               <tr>
-                <td className="py-3 px-5 font-semibold">API keys required</td>
+                <td className="py-3 px-5 font-semibold">External keys required</td>
                 <td className="py-3 px-5 text-[#38BDF8] font-semibold">None</td>
                 <td className="py-3 px-5 text-[#CBD5E1]">
                   Self-hosted BACKEND_URL configuration

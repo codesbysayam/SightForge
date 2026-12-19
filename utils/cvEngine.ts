@@ -40,6 +40,39 @@ export function isValidBoundingBox(
   return width > 0 && height > 0 && width * height >= minAreaPx;
 }
 
+export function isReasonablePersonBox(
+  box: BoundingBox,
+  srcWidth: number,
+  srcHeight: number
+): boolean {
+  if (!isValidBoundingBox(box, 2400)) return false;
+  const w = box.x2 - box.x1;
+  const h = box.y2 - box.y1;
+  const frameArea = Math.max(1, srcWidth * srcHeight);
+  const areaRatio = (w * h) / frameArea;
+
+  // Reject tiny specks (< 0.5% of frame) and full-frame false triggers (> 96% of frame)
+  if (areaRatio < 0.005 || areaRatio > 0.96) return false;
+
+  // Person bounding boxes (full body, torso, or close-up portrait) generally have reasonable proportions
+  const aspect = w / Math.max(1, h);
+  if (aspect < 0.22 || aspect > 3.2) return false;
+
+  return true;
+}
+
+function normalizedCenterDistance(
+  a: BoundingBox,
+  b: BoundingBox,
+  diag: number
+): number {
+  const ax = (a.x1 + a.x2) * 0.5;
+  const ay = (a.y1 + a.y2) * 0.5;
+  const bx = (b.x1 + b.x2) * 0.5;
+  const by = (b.y1 + b.y2) * 0.5;
+  return Math.hypot(ax - bx, ay - by) / Math.max(1, diag);
+}
+
 export function calculateIoU(boxA: BoundingBox, boxB: BoundingBox): number {
   if (!isValidBoundingBox(boxA, 1) || !isValidBoundingBox(boxB, 1)) {
     return 0;
@@ -91,22 +124,33 @@ interface TrackedObject {
   confidence: number;
   age: number;
   hits: number;
+  vx: number;
+  vy: number;
 }
 
 /**
- * Lightweight client-side greedy IoU tracker for browser-local detections.
- * Note: This is NOT ByteTrack. Real Ultralytics ByteTrack runs in the Python backend.
- * Only tracks observed in the current frame are returned; aged/expired tracks are never emitted.
+ * Lightweight client-side velocity-assisted IoU + center-proximity tracker for browser-local detections.
+ * Enforces strict person-only tracking by default, requires minHits confirmation before emitting
+ * newly spawned tracks, and prunes expired tracks cleanly without emitting ghost boxes.
  */
 export class GreedyIoUTracker {
   private tracks: TrackedObject[] = [];
   private nextTrackId = 1;
   private maxAge: number;
   private matchThreshold: number;
+  private minHits: number;
+  private personOnly: boolean;
 
-  constructor(maxAge = 15, matchThreshold = 0.3) {
+  constructor(
+    maxAge = 10,
+    matchThreshold = 0.25,
+    minHits = 2,
+    personOnly = true
+  ) {
     this.maxAge = maxAge;
     this.matchThreshold = matchThreshold;
+    this.minHits = minHits;
+    this.personOnly = personOnly;
   }
 
   public setMatchThreshold(threshold: number): void {
@@ -123,28 +167,54 @@ export class GreedyIoUTracker {
     return this.tracks.length;
   }
 
-  public update(detections: RawDetectionCandidate[]): CVDetection[] {
+  public update(
+    detections: RawDetectionCandidate[],
+    frameDiag = 1468
+  ): CVDetection[] {
     const validDetections = detections.filter(
-      (det) => Number.isFinite(det.confidence) && isValidBoundingBox(det.bbox)
+      (det) =>
+        (!this.personOnly || det.className.trim().toLowerCase() === 'person') &&
+        Number.isFinite(det.confidence) &&
+        isValidBoundingBox(det.bbox)
     );
+
     const matchedTrackIndices = new Set<number>();
     const matchedDetIndices = new Set<number>();
     const results: CVDetection[] = [];
 
-    // Step 1: Greedily match incoming detections with existing tracks by highest IoU
+    // Step 1: Match incoming detections against existing tracks using predicted-box IoU + center proximity
     for (let d = 0; d < validDetections.length; d++) {
       const det = validDetections[d];
-      let bestIoU = 0;
+      const detClassLower = det.className.trim().toLowerCase();
+      let bestScore = -1;
       let bestTrackIdx = -1;
 
       for (let t = 0; t < this.tracks.length; t++) {
         if (matchedTrackIndices.has(t)) continue;
         const track = this.tracks[t];
-        if (track.className.toLowerCase() !== det.className.toLowerCase()) continue;
+        if (track.className.trim().toLowerCase() !== detClassLower) continue;
 
-        const iou = calculateIoU(det.bbox, track.bbox);
-        if (iou > bestIoU && iou >= this.matchThreshold) {
-          bestIoU = iou;
+        const predictedBox: BoundingBox = {
+          x1: track.bbox.x1 + track.vx * 0.5,
+          y1: track.bbox.y1 + track.vy * 0.5,
+          x2: track.bbox.x2 + track.vx * 0.5,
+          y2: track.bbox.y2 + track.vy * 0.5,
+        };
+
+        const iou = Math.max(
+          calculateIoU(det.bbox, track.bbox),
+          calculateIoU(det.bbox, predictedBox)
+        );
+        const centerDist = normalizedCenterDistance(det.bbox, predictedBox, frameDiag);
+        const proximityBonus = Math.max(0, 1 - centerDist * 2.2) * 0.25;
+        const combinedScore = iou + proximityBonus;
+
+        const passesMatch =
+          iou >= this.matchThreshold ||
+          (iou >= this.matchThreshold * 0.65 && centerDist <= 0.14);
+
+        if (passesMatch && combinedScore > bestScore) {
+          bestScore = combinedScore;
           bestTrackIdx = t;
         }
       }
@@ -154,49 +224,74 @@ export class GreedyIoUTracker {
         matchedDetIndices.add(d);
 
         const track = this.tracks[bestTrackIdx];
-        track.bbox = det.bbox;
+        const prevCx = (track.bbox.x1 + track.bbox.x2) * 0.5;
+        const prevCy = (track.bbox.y1 + track.bbox.y2) * 0.5;
+        const nextCx = (det.bbox.x1 + det.bbox.x2) * 0.5;
+        const nextCy = (det.bbox.y1 + det.bbox.y2) * 0.5;
+
+        // Smooth velocity and lightly damp bbox jitter (0.75 weight on new box)
+        track.vx = track.vx * 0.5 + (nextCx - prevCx) * 0.5;
+        track.vy = track.vy * 0.5 + (nextCy - prevCy) * 0.5;
+
+        const smoothedBox: BoundingBox = {
+          x1: track.bbox.x1 * 0.25 + det.bbox.x1 * 0.75,
+          y1: track.bbox.y1 * 0.25 + det.bbox.y1 * 0.75,
+          x2: track.bbox.x2 * 0.25 + det.bbox.x2 * 0.75,
+          y2: track.bbox.y2 * 0.25 + det.bbox.y2 * 0.75,
+        };
+
+        track.bbox = smoothedBox;
         track.confidence = det.confidence;
         track.age = 0;
         track.hits += 1;
 
+        if (track.hits >= this.minHits) {
+          const normalizedName = detClassLower === 'person' ? 'Person' : det.className;
+          results.push({
+            class_id: detClassLower === 'person' ? 0 : 1,
+            class_name: normalizedName,
+            confidence: Math.round(det.confidence * 100) / 100,
+            x1: smoothedBox.x1,
+            y1: smoothedBox.y1,
+            x2: smoothedBox.x2,
+            y2: smoothedBox.y2,
+            track_id: track.id,
+          });
+        }
+      }
+    }
+
+    // Step 2: Create tracks for unmatched current-frame detections (only emitted once hits >= minHits)
+    for (let d = 0; d < validDetections.length; d++) {
+      if (matchedDetIndices.has(d)) continue;
+      const det = validDetections[d];
+      const detClassLower = det.className.trim().toLowerCase();
+      const normalizedName = detClassLower === 'person' ? 'Person' : det.className;
+      const newId = this.nextTrackId++;
+
+      this.tracks.push({
+        id: newId,
+        bbox: det.bbox,
+        className: normalizedName,
+        confidence: det.confidence,
+        age: 0,
+        hits: 1,
+        vx: 0,
+        vy: 0,
+      });
+
+      if (this.minHits <= 1) {
         results.push({
-          class_id: det.className.toLowerCase() === 'person' ? 0 : 1,
-          class_name: det.className,
+          class_id: detClassLower === 'person' ? 0 : 1,
+          class_name: normalizedName,
           confidence: Math.round(det.confidence * 100) / 100,
           x1: det.bbox.x1,
           y1: det.bbox.y1,
           x2: det.bbox.x2,
           y2: det.bbox.y2,
-          track_id: track.id,
+          track_id: newId,
         });
       }
-    }
-
-    // Step 2: Initialize new tracks for unmatched current-frame detections
-    for (let d = 0; d < validDetections.length; d++) {
-      if (matchedDetIndices.has(d)) continue;
-      const det = validDetections[d];
-
-      const newId = this.nextTrackId++;
-      this.tracks.push({
-        id: newId,
-        bbox: det.bbox,
-        className: det.className,
-        confidence: det.confidence,
-        age: 0,
-        hits: 1,
-      });
-
-      results.push({
-        class_id: det.className.toLowerCase() === 'person' ? 0 : 1,
-        class_name: det.className,
-        confidence: Math.round(det.confidence * 100) / 100,
-        x1: det.bbox.x1,
-        y1: det.bbox.y1,
-        x2: det.bbox.x2,
-        y2: det.bbox.y2,
-        track_id: newId,
-      });
     }
 
     // Step 3: Age unmatched tracks and prune expired tracks (never emitted in results)
@@ -213,6 +308,8 @@ export class GreedyIoUTracker {
   }
 }
 
+export { GreedyIoUTracker as PersonOnlyTracker };
+
 export type CVEngineStatus =
   | 'INITIALIZING'
   | 'READY'
@@ -227,8 +324,8 @@ export interface CVEngineParameters {
 
 /**
  * Client-side Computer Vision Engine (Modular TensorFlow.js COCO-SSD).
- * Maintains isolated per-camera GreedyIoUTracker instances and strictly validates boxes.
- * Produces real object detections only; never fabricates pose keypoints or swallows model errors.
+ * Enforces strict person-only detection & box geometry gating by default,
+ * maintains isolated per-camera GreedyIoUTracker instances, and never fabricates poses.
  */
 class CVModelEngine {
   private trackersByCamera = new Map<string, GreedyIoUTracker>();
@@ -239,7 +336,7 @@ class CVModelEngine {
     const key = cameraId.trim() || 'default';
     let tracker = this.trackersByCamera.get(key);
     if (!tracker) {
-      tracker = new GreedyIoUTracker(15, this.iouThreshold);
+      tracker = new GreedyIoUTracker(10, this.iouThreshold, 2, true);
       this.trackersByCamera.set(key, tracker);
     }
     return tracker;
@@ -331,7 +428,8 @@ class CVModelEngine {
     srcHeight: number,
     minConfidence?: number,
     targetClasses: string[] = ['Person'],
-    cameraId = 'default'
+    cameraId = 'default',
+    personOnly = true
   ): Promise<{
     detections: CVDetection[];
     poses: CVPose[];
@@ -367,7 +465,7 @@ class CVModelEngine {
         Math.max(0.05, effectiveConfidence * 0.7)
       );
 
-      const targetClassLower = targetClasses.map((c) => c.toLowerCase());
+      const targetClassLower = targetClasses.map((c) => c.trim().toLowerCase());
       const validDetections: RawDetectionCandidate[] = [];
 
       for (const pred of rawPredictions) {
@@ -378,15 +476,17 @@ class CVModelEngine {
           continue;
         }
 
-        const predClass = String(pred.class || '').toLowerCase();
+        const predClass = String(pred.class || '').trim().toLowerCase();
+
+        // Strict person-only gating: reject every non-person class when personOnly is enabled
+        if (personOnly && predClass !== 'person') {
+          continue;
+        }
+
         const matchesTarget =
-          targetClassLower.length === 0 ||
-          targetClassLower.includes(predClass) ||
-          (targetClassLower.includes('person') && predClass === 'person') ||
-          (targetClassLower.includes('briefcase') &&
-            (predClass === 'suitcase' || predClass === 'handbag')) ||
-          (targetClassLower.includes('box') &&
-            (predClass === 'suitcase' || predClass === 'box'));
+          personOnly
+            ? targetClassLower.length === 0 || targetClassLower.includes('person')
+            : targetClassLower.length === 0 || targetClassLower.includes(predClass);
 
         if (!matchesTarget) continue;
 
@@ -408,10 +508,17 @@ class CVModelEngine {
         const y2 = Math.min(srcHeight, by + bh);
         const candidateBox: BoundingBox = { x1, y1, x2, y2 };
 
-        if (isValidBoundingBox(candidateBox)) {
+        const boxPasses = personOnly
+          ? isReasonablePersonBox(candidateBox, srcWidth, srcHeight)
+          : isValidBoundingBox(candidateBox);
+
+        if (boxPasses) {
           validDetections.push({
             bbox: candidateBox,
-            className: predClass.charAt(0).toUpperCase() + predClass.slice(1),
+            className:
+              predClass === 'person'
+                ? 'Person'
+                : predClass.charAt(0).toUpperCase() + predClass.slice(1),
             confidence: pred.score,
           });
         }
@@ -423,9 +530,10 @@ class CVModelEngine {
         this.iouThreshold
       );
 
-      // Associate detections across consecutive frames using per-camera greedy IoU matching
+      // Associate detections across consecutive frames using per-camera velocity-assisted IoU tracking
+      const frameDiag = Math.hypot(srcWidth, srcHeight);
       const tracker = this.getTrackerForCamera(cameraId);
-      const trackedDetections = tracker.update(filteredDetections);
+      const trackedDetections = tracker.update(filteredDetections, frameDiag);
 
       trackedDetections.forEach((d) => {
         d.x1_norm = srcWidth > 0 ? d.x1 / srcWidth : 0;

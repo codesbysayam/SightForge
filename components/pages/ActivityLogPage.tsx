@@ -228,7 +228,7 @@ export default function ActivityLogPage({
             }
             description={
               events.length === 0
-                ? 'Activity rows appear only when the local CV engine verifies a person on your live webcam or static demo frame. Multi-day persistence requires the optional FastAPI backend database.'
+                ? 'Activity rows appear only when the local CV engine verifies a person on your live webcam or static demo frame. Multi-day persistence requires the optional Python backend database.'
                 : 'Adjust your search query, camera filter, or time window to see logged events.'
             }
             action={

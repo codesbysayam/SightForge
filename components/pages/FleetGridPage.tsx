@@ -81,7 +81,7 @@ export default function FleetGridPage({
         <strong className="font-semibold text-[#F59E0B]">Browser-local session scope:</strong>{' '}
         Only the active hardware camera or static demo frame runs inference in this tab. Live
         thumbnails are never fabricated for disconnected cameras, and multi-channel RTSP wall
-        decoding requires the optional FastAPI backend gateway.
+        decoding requires the optional Python backend gateway.
       </div>
 
       {filtered.length > 0 ? (

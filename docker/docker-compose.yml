@@ -45,12 +45,12 @@ services:
     networks:
       - sightforge_network
 
-  # AI Inference Engine Service (CPU-compatible by default; overlay docker-compose.gpu.yml for NVIDIA GPUs)
-  ai_engine:
+  # Vision Inference Engine Service (CPU-compatible by default; overlay docker-compose.gpu.yml for NVIDIA GPUs)
+  vision_engine:
     build:
       context: ..
       dockerfile: docker/Dockerfile.ai
-    container_name: sightforge-ai-engine
+    container_name: sightforge-vision-engine
     restart: unless-stopped
     environment:
       - BACKEND_URL=http://backend:8000/api/v1
@@ -58,7 +58,7 @@ services:
       - CV_DEVICE=${CV_DEVICE:-auto}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
     volumes:
-      - ../ai_engine/weights:/app/ai_engine/weights
+      - ../vision_engine/weights:/app/vision_engine/weights
       - ../data/storage:/app/data/storage
     depends_on:
       - backend

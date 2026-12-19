@@ -281,7 +281,7 @@ test('8. Backend unavailable', async () => {
   const failingFetch = async () => {
     throw new TypeError('fetch failed');
   };
-  await assert.rejects(() => runApiRequest(failingFetch, '/api/health'), /fetch failed/);
+  await assert.rejects(() => runApiRequest(failingFetch, '/gateway/health'), /fetch failed/);
 });
 
 test('9. API timeout', async () => {
@@ -292,7 +292,7 @@ test('9. API timeout', async () => {
       });
     });
   await assert.rejects(
-    () => runApiRequest(hangingFetch, '/api/health', { timeoutMs: 25 }),
+    () => runApiRequest(hangingFetch, '/gateway/health', { timeoutMs: 25 }),
     /timed out/i
   );
 });
@@ -304,7 +304,7 @@ test('10. API HTTP 500', async () => {
     text: async () => JSON.stringify({ detail: 'Internal Server Error' }),
   });
   await assert.rejects(
-    () => runApiRequest(serverErrorFetch, '/api/health'),
+    () => runApiRequest(serverErrorFetch, '/gateway/health'),
     (err) => err instanceof TestApiError && err.status === 500
   );
 });

@@ -48,7 +48,7 @@
     "node_modules",
     ".next",
     "backend",
-    "ai_engine",
+    "vision_engine",
     "scripts",
     "src",
     "tests",

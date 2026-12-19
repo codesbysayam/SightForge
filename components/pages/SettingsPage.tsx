@@ -200,10 +200,10 @@ export default function SettingsPage({
         <div className="space-y-1 text-xs">
           <h2 className="text-sm font-bold text-[#F8FAFC]">Security and local privacy</h2>
           <p className="text-[#CBD5E1] leading-relaxed">
-            No third-party API keys or cloud credentials are required for browser-local
+            No third-party service keys or cloud credentials are required for browser-local
             COCO-SSD inference. Camera video tracks remain strictly in client memory, release
             cleanly on source switch or stop, and never stream externally unless you connect
-            your own self-hosted FastAPI backend.
+            your own self-hosted Python vision backend.
           </p>
         </div>
       </section>

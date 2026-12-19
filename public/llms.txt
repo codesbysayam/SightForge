@@ -9,11 +9,11 @@ SIGHTFORGE is a light-mode computer vision operations console built with Next.js
 ## Architecture
 
 - **Browser-Local Edge Inference**: Runs client-side COCO-SSD person detection with WebGL acceleration (automatic CPU fallback) and per-camera greedy IoU tracking directly in the browser. Requires no API keys or external cloud inference to operate a local webcam.
-- **Optional FastAPI & YOLOv8 Backend**: Supports optional self-hosted deployment (`backend/` and `ai_engine/`) for RTSP ingestion, YOLOv8 person detection, YOLOv8-Pose 17-keypoint skeletons, and Ultralytics ByteTrack multi-object tracking.
+- **Optional FastAPI & YOLOv8 Backend**: Supports optional self-hosted deployment (`backend/` and `vision_engine/`) for RTSP ingestion, YOLOv8 person detection, YOLOv8-Pose 17-keypoint skeletons, and Ultralytics ByteTrack multi-object tracking.
 - **Health Endpoints**:
-  - `GET /api/health` — Frontend service health and optional backend mode status.
-  - `GET /api/health/live` — Liveness probe.
-  - `GET /api/health/ready` — Readiness probe (returns HTTP 200 in local-edge mode or verifies configured `BACKEND_URL`).
+  - `GET /gateway/health` — Gateway service health and optional backend mode status.
+  - `GET /gateway/health/live` — Liveness probe.
+  - `GET /gateway/health/ready` — Readiness probe (returns HTTP 200 in local-edge mode or verifies configured `BACKEND_URL`).
 
 ## Core Capabilities
 

@@ -206,7 +206,6 @@ export default function CameraStream({
   const [showKeypoints] = useState(false);
   const [debugMode, setDebugMode] = useState(false);
 
-  const [selectedClasses] = useState<string[]>(['Person']);
   const [isFullScreen, setIsFullScreen] = useState(false);
 
   const [liveFps, setLiveFps] = useState<number | null>(null);
@@ -558,7 +557,7 @@ export default function CameraStream({
         if (!cvEngine.isReady()) setIsModelInitializing(true);
 
         const {
-          detections: realDetections,
+          detections: rawDetections,
           poses: realPoses,
           model,
           device,
@@ -567,8 +566,9 @@ export default function CameraStream({
           srcW,
           srcH,
           confidenceThreshold,
-          selectedClasses,
-          selectedCam.id
+          ['Person'],
+          selectedCam.id,
+          true
         );
 
         if (!active) return;
@@ -579,14 +579,13 @@ export default function CameraStream({
 
         const t1 = performance.now();
         const inferenceTime = Math.round((t1 - t0) * 10) / 10;
-        const realPersonCount = realDetections.filter(
-          (d) => d.class_name.toLowerCase() === 'person'
-        ).length;
+        const personDetections = rawDetections.filter(
+          (d) => d.class_name.trim().toLowerCase() === 'person'
+        );
+        const realPersonCount = personDetections.length;
         const realTrackedCount = new Set(
-          realDetections
-            .filter(
-              (d) => d.class_name.toLowerCase() === 'person' && d.track_id != null
-            )
+          personDetections
+            .filter((d) => d.track_id != null)
             .map((d) => d.track_id)
         ).size;
 
@@ -600,7 +599,7 @@ export default function CameraStream({
           timestamp: nowMs,
           frame_width: srcW,
           frame_height: srcH,
-          detections: realDetections,
+          detections: personDetections,
           poses: realPoses,
           faces: [],
           person_count: realPersonCount,
@@ -646,13 +645,11 @@ export default function CameraStream({
         }
 
         if (realPersonCount > 0 && prevPersonCountRef.current === 0) {
-          const primaryPerson =
-            realDetections.find((d) => d.class_name.toLowerCase() === 'person') ??
-            realDetections[0];
+          const primaryPerson = personDetections[0];
           const newEvent: ActivityEvent = {
             id: `${selectedCam.id}-${currentFrameId}-${nowMs}`,
             cameraName: selectedCam.name,
-            className: primaryPerson?.class_name || 'Person',
+            className: 'Person',
             confidence: primaryPerson?.confidence ?? 0,
             trackId: primaryPerson?.track_id ?? 1,
             timestamp: new Date(nowMs).toLocaleTimeString(),
@@ -691,7 +688,11 @@ export default function CameraStream({
       }
 
       if (active) {
-        const interval = isDemo ? 1500 : 120;
+        const interval = isDemo
+          ? prevPersonCountRef.current > 0
+            ? 1500
+            : 120
+          : 120;
         timerId = setTimeout(tick, interval);
       }
     };
@@ -708,7 +709,6 @@ export default function CameraStream({
     cameraStatus,
     confidenceThreshold,
     iouThreshold,
-    selectedClasses,
     engineRetryNonce,
     receiveFrame,
     resetFrame,
@@ -958,7 +958,7 @@ export default function CameraStream({
 
             <div className="pt-3 border-t border-[rgba(226,232,240,0.08)] text-[11px] text-[#94A3B8] leading-relaxed">
               Browser-local mode supports hardware webcams and the static demo image. RTSP
-              network streams require an optional FastAPI backend gateway.
+              network streams require an optional Python backend gateway.
             </div>
           </div>
         </aside>
@@ -1179,6 +1179,7 @@ export default function CameraStream({
                   showTrackIds={showTrackIds}
                   showSkeleton={showSkeleton}
                   showKeypoints={showKeypoints}
+                  personOnly
                   color={CLASS_COLORS['Person'] || '#38BDF8'}
                   debugMode={debugMode}
                 />
@@ -1243,10 +1244,10 @@ export default function CameraStream({
                           ? 'Checking...'
                           : apiHealth.status === 'online'
                           ? apiHealth.mode === 'local-edge'
-                            ? 'Local Edge API'
-                            : 'Remote API Online'
+                            ? 'Local Edge Node'
+                            : 'Remote Node Online'
                           : apiHealth.status === 'degraded'
-                          ? 'API Degraded'
+                          ? 'Node Degraded'
                           : 'Local Browser Only'}
                       </span>
                     </button>
@@ -1435,8 +1436,8 @@ export default function CameraStream({
               </div>
 
               <div className="px-5 py-2.5 bg-[#131925] border-t border-[rgba(226,232,240,0.08)] flex items-center justify-between text-[11px] font-mono text-[#94A3B8]">
-                <span>COCO-SSD Edge</span>
-                <span>Greedy IoU Tracker</span>
+                <span>COCO-SSD Edge (Person-Only)</span>
+                <span>Velocity IoU Tracker</span>
               </div>
             </section>
           </div>

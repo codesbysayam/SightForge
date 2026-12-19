@@ -42,7 +42,9 @@ export const metadata: Metadata = {
     'YOLOv8',
     'ByteTrack',
     'multi-camera tracking',
-    'edge AI',
+    'edge vision',
+    'browser inference',
+    'person tracking',
     'occupancy analytics',
   ],
   authors: [{ name: 'SIGHTFORGE' }],
@@ -113,7 +115,7 @@ const softwareApplicationSchema = {
     'Isolated per-camera greedy IoU multi-object tracking',
     'Real-time confidence and IoU threshold controls',
     'Session CSV activity log export',
-    'Optional FastAPI YOLOv8 and ByteTrack RTSP integration',
+    'Optional Python YOLOv8 and ByteTrack RTSP integration',
   ],
 };
 

@@ -160,7 +160,7 @@ async function checkBackendHealth(healthUrl, { timeoutMs = 100, fetchImpl } = {}
         mode,
         message:
           mode === 'local-edge'
-            ? 'Frontend API online (Local Edge mode).'
+            ? 'Gateway service online (Local Edge mode).'
             : 'Backend is reachable.',
       };
     }
@@ -434,7 +434,7 @@ test('Duplicate concurrent model initializations share a single promise and load
 // ===========================================================================
 
 test('API online (local-edge mode)', async () => {
-  const res = await checkBackendHealth('/api/health', {
+  const res = await checkBackendHealth('/gateway/health', {
     fetchImpl: async () => ({
       ok: true,
       status: 200,
@@ -461,7 +461,7 @@ test('API online (remote backend ready)', async () => {
 });
 
 test('API offline on network failure', async () => {
-  const res = await checkBackendHealth('/api/health', {
+  const res = await checkBackendHealth('/gateway/health', {
     fetchImpl: async () => {
       throw new TypeError('Failed to fetch');
     },
@@ -471,7 +471,7 @@ test('API offline on network failure', async () => {
 });
 
 test('API timeout returns offline cleanly', async () => {
-  const res = await checkBackendHealth('/api/health', {
+  const res = await checkBackendHealth('/gateway/health', {
     timeoutMs: 25,
     fetchImpl: (_url, { signal }) =>
       new Promise((_resolve, reject) => {
@@ -485,7 +485,7 @@ test('API timeout returns offline cleanly', async () => {
 });
 
 test('API returning HTML / non-JSON response is classified as degraded', async () => {
-  const res = await checkBackendHealth('/api/health', {
+  const res = await checkBackendHealth('/gateway/health', {
     fetchImpl: async () => ({
       ok: true,
       status: 200,
@@ -500,7 +500,7 @@ test('API returning HTML / non-JSON response is classified as degraded', async (
 });
 
 test('API returning HTTP 500 is classified as degraded', async () => {
-  const res = await checkBackendHealth('/api/health', {
+  const res = await checkBackendHealth('/gateway/health', {
     fetchImpl: async () => ({
       ok: false,
       status: 500,
@@ -510,6 +510,14 @@ test('API returning HTTP 500 is classified as degraded', async () => {
   });
   assert.equal(res.status, 'degraded');
   assert.equal(res.httpStatus, 500);
+});
+
+test('resolveHealthUrl defaults to /gateway/health for gateway and legacy /api prefixes', () => {
+  const healthSrc = fs.readFileSync(path.join(process.cwd(), 'lib/api/health.ts'), 'utf8');
+  const envSrc = fs.readFileSync(path.join(process.cwd(), 'config/env.ts'), 'utf8');
+  assert.match(healthSrc, /return '\/gateway\/health';/);
+  assert.match(envSrc, /return '\/gateway\/health';/);
+  assert.match(envSrc, /getPublicEnv\('NEXT_PUBLIC_API_URL', '\/gateway'\)/);
 });
 
 // ===========================================================================

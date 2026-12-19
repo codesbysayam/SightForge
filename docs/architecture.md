@@ -7,9 +7,9 @@ SIGHTFORGE uses a **single root Next.js 15 application** as the sole active web 
 - **Root Next.js 15 Application (`app/`, `components/`, `context/`, `hooks/`, `lib/`, `utils/`, `config/`, `public/`)**:
   - React 19, Tailwind CSS v4 (light-only design system), `motion` v12, `recharts`, and modular TensorFlow.js (`@tensorflow/tfjs-core`, `@tensorflow/tfjs-converter`, `@tensorflow/tfjs-backend-webgl`, `@tensorflow/tfjs-backend-cpu`, `@tensorflow-models/coco-ssd`).
   - Standalone production output (`output: "standalone"`), disabled production source maps (`productionBrowserSourceMaps: false`), and security response headers in `next.config.ts`.
-  - Built-in Next.js health API routes (`/api/health`, `/api/health/live`, `/api/health/ready`) that operate cleanly in local-edge mode when `BACKEND_URL` is unset.
+  - Built-in Next.js gateway health routes (`/gateway/health`, `/gateway/health/live`, `/gateway/health/ready`) that operate cleanly in local-edge mode when `BACKEND_URL` is unset.
 - **`backend/`**: Optional FastAPI REST Gateway using SQLAlchemy, Pydantic v2, Alembic, YOLOv8 detector/pose/ByteTrack pipeline (`backend/app/cv/`), and `/api/v1/cv/*` endpoints.
-- **`ai_engine/`**: Optional isolated PyTorch-based computer vision worker daemon.
+- **`vision_engine/`**: Optional isolated PyTorch-based computer vision worker daemon.
 - **`docker/`**: Production container definitions (`docker/Dockerfile.frontend` builds from repository root; `Dockerfile.backend` and `Dockerfile.ai` build the Python services).
 - **`tests/`**: Automated Node.js unit test suite (`node --test tests/*.test.mjs`).
 - **`docs/`**: Architecture, design specification, standalone HTTPS deployment guide, and `REPAIR_AUDIT.md`.

@@ -33,13 +33,20 @@ export async function detectPersons(
   const predictions = await model.detect(source, 20, Math.max(0.05, minScore * 0.7));
 
   return predictions
-    .filter(
-      (prediction) =>
-        prediction.class.toLowerCase() === 'person' &&
-        prediction.score >= minScore
-    )
+    .filter((prediction) => {
+      if (prediction.class.trim().toLowerCase() !== 'person' || prediction.score < minScore) {
+        return false;
+      }
+      const [, , bw, bh] = prediction.bbox;
+      if (!Number.isFinite(bw) || !Number.isFinite(bh) || bw <= 0 || bh <= 0) {
+        return false;
+      }
+      const area = bw * bh;
+      const aspect = bw / Math.max(1, bh);
+      return area >= 2400 && aspect >= 0.22 && aspect <= 3.2;
+    })
     .map((prediction) => ({
-      label: prediction.class,
+      label: 'Person',
       score: prediction.score,
       bbox: {
         x: prediction.bbox[0],

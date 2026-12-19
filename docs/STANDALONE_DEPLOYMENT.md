@@ -1,6 +1,6 @@
 # SIGHTFORGE Standalone HTTPS Deployment Guide
 
-SIGHTFORGE builds as a self-contained Next.js 15 standalone application (`output: "standalone"`) that runs independently of Google AI Studio. Browser webcam capture (`getUserMedia`) and local TensorFlow.js COCO-SSD inference require **HTTPS** (or `http://localhost` during local development) and require **no API keys**.
+SIGHTFORGE builds as a self-contained Next.js 15 standalone application (`output: "standalone"`). Browser webcam capture (`getUserMedia`) and local TensorFlow.js COCO-SSD inference require **HTTPS** (or `http://localhost` during local development) and require **no API keys**.
 
 ## 1. Environment Variables
 
@@ -16,11 +16,11 @@ None for standalone browser-edge mode (safe defaults live in `config/env.ts`).
 | `NEXT_PUBLIC_CV_ENGINE` | `coco-ssd` | Client CV engine label |
 | `NEXT_PUBLIC_CV_CONFIDENCE` | `0.35` | Default detection confidence threshold (`0.05`–`0.95`) |
 | `NEXT_PUBLIC_CV_IOU_THRESHOLD` | `0.45` | Default NMS / IoU threshold (`0.05`–`0.95`) |
-| `NEXT_PUBLIC_API_URL` | `/api` | Frontend health/API base URL |
+| `NEXT_PUBLIC_API_URL` | `/gateway` | Gateway health/API base URL |
 | `NEXT_PUBLIC_BACKEND_URL` | *(empty)* | Optional external FastAPI backend URL |
 
 ### Optional Server-Side Only (never prefix with `NEXT_PUBLIC_`)
-- `BACKEND_URL` — Server-side probe URL for `/api/health` and `/api/health/ready` when an external FastAPI backend is deployed.
+- `BACKEND_URL` — Server-side probe URL for `/gateway/health` and `/gateway/health/ready` when an external FastAPI backend is deployed.
 - `PORT` (default `3000`) and `HOSTNAME` (default `0.0.0.0`).
 
 ## 2. Build and Run Standalone (Node.js 20+)
@@ -34,13 +34,13 @@ PORT=3000 HOSTNAME=0.0.0.0 node .next/standalone/server.js
 ```
 
 Verify health endpoints:
-- `GET /api/health` → HTTP 200 JSON (`status: "ok"`, `mode: "local-edge"`)
-- `GET /api/health/live` → HTTP 200 JSON (`status: "alive"`)
-- `GET /api/health/ready` → HTTP 200 JSON (`status: "ready"`) or HTTP 503 if an external backend is configured and unreachable.
+- `GET /gateway/health` → HTTP 200 JSON (`status: "ok"`, `mode: "local-edge"`)
+- `GET /gateway/health/live` → HTTP 200 JSON (`status: "alive"`)
+- `GET /gateway/health/ready` → HTTP 200 JSON (`status: "ready"`) or HTTP 503 if an external backend is configured and unreachable.
 
 ## 3. Standalone HTTPS via Docker + Nginx / Cloud Run
 
-### Option A: Google Cloud Run (managed TLS/HTTPS)
+### Option A: Cloud Run (managed TLS/HTTPS)
 ```bash
 gcloud run deploy sightforge \
   --source . \

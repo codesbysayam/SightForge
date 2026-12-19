@@ -94,7 +94,7 @@ export default function ZonesAlertsPage({
         <strong className="font-semibold text-[#F59E0B]">Session rule scope:</strong>{' '}
         Occupancy threshold rules below evaluate live verified COCO-SSD frames inside your
         browser. Polygon ROI zone drawing, database persistence, and external webhook/SMS
-        dispatch require the optional FastAPI backend and are unavailable in browser-local mode.
+        dispatch require the optional Python backend and are unavailable in browser-local mode.
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

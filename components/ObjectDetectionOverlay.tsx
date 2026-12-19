@@ -19,6 +19,7 @@ export interface ObjectDetectionOverlayProps {
   showTrackIds?: boolean;
   showSkeleton?: boolean;
   showKeypoints?: boolean;
+  personOnly?: boolean;
   color?: string;
   debugMode?: boolean;
 }
@@ -101,6 +102,7 @@ export function ObjectDetectionOverlay({
   showTrackIds = true,
   showSkeleton = false,
   showKeypoints = false,
+  personOnly = true,
   color = '#3B82F6',
   debugMode = false,
 }: ObjectDetectionOverlayProps) {
@@ -111,6 +113,12 @@ export function ObjectDetectionOverlay({
     const canvas = canvasRef.current;
 
     if (!canvas) return;
+
+    const visibleDetections = personOnly
+      ? (detections || []).filter(
+          (d) => d.class_name && d.class_name.trim().toLowerCase() === 'person'
+        )
+      : detections || [];
 
     const draw = () => {
       const srcW = video?.videoWidth || sourceWidth || 1280;
@@ -133,7 +141,7 @@ export function ObjectDetectionOverlay({
       // Always clear previous frame so stale boxes never linger on empty frames
       ctx.clearRect(0, 0, rect.width, rect.height);
 
-      if ((!detections || detections.length === 0) && (!poses || poses.length === 0)) {
+      if (visibleDetections.length === 0 && (!poses || poses.length === 0)) {
         return;
       }
 
@@ -145,7 +153,7 @@ export function ObjectDetectionOverlay({
         objectFit
       );
 
-      for (const det of detections) {
+      for (const det of visibleDetections) {
         const x = offsetX + det.x1 * scaleX;
         const y = offsetY + det.y1 * scaleY;
         const w = (det.x2 - det.x1) * scaleX;
@@ -272,7 +280,7 @@ export function ObjectDetectionOverlay({
         ctx.fillRect(offsetX + 8, offsetY + 8, 178, 20);
         ctx.fillStyle = '#38BDF8';
         ctx.fillText(
-          `SRC ${srcW}x${srcH} | BOXES ${detections.length}`,
+          `SRC ${srcW}x${srcH} | BOXES ${visibleDetections.length}`,
           offsetX + 14,
           offsetY + 21
         );
@@ -306,6 +314,7 @@ export function ObjectDetectionOverlay({
     showTrackIds,
     showSkeleton,
     showKeypoints,
+    personOnly,
     color,
     debugMode,
   ]);

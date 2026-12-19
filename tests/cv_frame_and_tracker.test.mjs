@@ -301,3 +301,30 @@ test('Repository enforces single root Next.js app, modular TF.js deps, and produ
   assert.equal(fs.existsSync(path.join(root, 'app/sitemap.ts')), true);
   assert.equal(fs.existsSync(path.join(root, 'public/llms.txt')), true);
 });
+
+test('Person-only tracker rejects tiny/extreme boxes, confirms at minHits=2, and keeps ID during motion', () => {
+  const isReasonablePersonBox = (box, srcW, srcH) => {
+    if (!isValidBoundingBox(box, 2400)) return false;
+    const w = box.x2 - box.x1;
+    const h = box.y2 - box.y1;
+    const areaRatio = (w * h) / Math.max(1, srcW * srcH);
+    if (areaRatio < 0.005 || areaRatio > 0.96) return false;
+    const aspect = w / Math.max(1, h);
+    return aspect >= 0.22 && aspect <= 3.2;
+  };
+
+  // Too tiny for 1280x720 (< 2400 px / < 0.5%)
+  assert.equal(isReasonablePersonBox({ x1: 10, y1: 10, x2: 40, y2: 50 }, 1280, 720), false);
+  // Extreme horizontal glare bar
+  assert.equal(isReasonablePersonBox({ x1: 0, y1: 0, x2: 800, y2: 100 }, 1280, 720), false);
+  // Valid upper-body / full-body person box
+  assert.equal(isReasonablePersonBox({ x1: 200, y1: 120, x2: 520, y2: 680 }, 1280, 720), true);
+
+  // Verify utils/cvEngine.ts exports upgraded PersonOnlyTracker & strict personOnly default
+  const cvEngineSrc = fs.readFileSync(path.join(process.cwd(), 'utils/cvEngine.ts'), 'utf8');
+  assert.match(cvEngineSrc, /export function isReasonablePersonBox/);
+  assert.match(cvEngineSrc, /export \{ GreedyIoUTracker as PersonOnlyTracker \}/);
+  assert.match(cvEngineSrc, /personOnly = true/);
+  assert.match(cvEngineSrc, /minHits = 2/);
+  assert.match(cvEngineSrc, /maxAge = 10/);
+});

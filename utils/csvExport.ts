@@ -4,7 +4,7 @@ const CSV_FORMULA_PREFIXES = ['=', '+', '-', '@', '\t', '\r'];
 
 /**
  * Escapes a value according to RFC 4180 and neutralizes CSV formula injection
- * when opened in Excel or Google Sheets.
+ * when opened in desktop or web spreadsheet applications.
  */
 export function escapeCsvField(value: unknown): string {
   if (value === null || value === undefined) return '';

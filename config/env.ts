@@ -31,12 +31,20 @@ export function parseFacingMode(
   return fallback;
 }
 
+export function resolveHealthUrl(backendUrl?: string): string {
+  const trimmed = (backendUrl || '').trim().replace(/\/$/, '');
+  if (!trimmed || trimmed.startsWith('/gateway') || trimmed.startsWith('/api')) {
+    return '/gateway/health';
+  }
+  return `${trimmed}/api/v1/health`;
+}
+
 export const publicConfig = {
   appName: getPublicEnv('NEXT_PUBLIC_APP_NAME', 'SIGHTFORGE'),
   appVersion: getPublicEnv('NEXT_PUBLIC_APP_VERSION', '1.0.0'),
   defaultCamera: parseFacingMode('NEXT_PUBLIC_DEFAULT_CAMERA', 'user'),
   cvEngine: getPublicEnv('NEXT_PUBLIC_CV_ENGINE', 'coco-ssd'),
-  apiUrl: getPublicEnv('NEXT_PUBLIC_API_URL', '/api'),
+  apiUrl: getPublicEnv('NEXT_PUBLIC_API_URL', '/gateway'),
   backendUrl: getPublicEnv('NEXT_PUBLIC_BACKEND_URL', ''),
   confidence: parseThreshold('NEXT_PUBLIC_CV_CONFIDENCE', 0.35),
   iouThreshold: parseThreshold('NEXT_PUBLIC_CV_IOU_THRESHOLD', 0.45),

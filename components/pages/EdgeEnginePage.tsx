@@ -211,7 +211,7 @@ export default function EdgeEnginePage({
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
               <dt className="text-[#CBD5E1] shrink-0">Tracker algorithm</dt>
               <dd className="font-mono text-[#F8FAFC] text-right min-w-0">
-                Per-camera Greedy IoU
+                Per-camera Person-Only Velocity IoU
               </dd>
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
@@ -278,10 +278,10 @@ export default function EdgeEnginePage({
           </div>
           <div className="space-y-1 text-xs">
             <h2 className="text-sm font-bold text-[#F8FAFC]">
-              Decoupled local inference and API health
+              Decoupled local inference and node health
             </h2>
             <p className="text-[#CBD5E1] leading-relaxed">
-              {statusMeta.detail} Current API probe:{' '}
+              {statusMeta.detail} Current node probe:{' '}
               <span className="font-mono font-semibold text-[#F8FAFC]">
                 {apiHealth
                   ? `${apiHealth.status.toUpperCase()}: ${apiHealth.message}`
@@ -298,7 +298,7 @@ export default function EdgeEnginePage({
           className="shrink-0"
         >
           <RefreshCw size={13} className={isCheckingApi ? 'animate-spin' : ''} />
-          <span>{isCheckingApi ? 'Probing...' : 'Re-check API'}</span>
+          <span>{isCheckingApi ? 'Probing...' : 'Re-check node'}</span>
         </Button>
       </section>
     </div>

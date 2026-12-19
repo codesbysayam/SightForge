@@ -23,7 +23,7 @@ RUN python -m pip install --upgrade pip && \
     pip install -r /tmp/requirements.txt
 
 COPY backend /app/backend
-COPY ai_engine /app/ai_engine
+COPY vision_engine /app/vision_engine
 
 RUN mkdir -p /app/logs /app/data/storage && \
     useradd --system --uid 10001 appuser && \

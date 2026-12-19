@@ -193,9 +193,15 @@ export default function AppLayout() {
     []
   );
 
+  const handleSelectTab = useCallback((tab: WorkspaceTabId) => {
+    setCurrentTab(tab);
+    setIsMobileMenuOpen(false);
+  }, []);
+
   const handleInspectCamera = useCallback((cameraId: string) => {
     setSelectedCameraId(cameraId);
     setCurrentTab('cameras');
+    setIsMobileMenuOpen(false);
   }, []);
 
   const handleAddRule = useCallback((rule: Omit<OccupancyAlertRule, 'id'>) => {
@@ -242,21 +248,21 @@ export default function AppLayout() {
           engineStatus={headerMetrics.engineStatus}
           engineLabel={headerMetrics.engineLabel}
           apiHealth={apiHealth}
-          onSelectTab={setCurrentTab}
-          onSelectOverview={() => setCurrentTab('overview')}
+          onSelectTab={handleSelectTab}
+          onSelectOverview={() => handleSelectTab('overview')}
           onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
         />
 
-        <div className="flex flex-1 relative">
+        <div className="flex flex-1 min-w-0 relative">
           <Sidebar
             currentTab={currentTab}
-            onSelectTab={setCurrentTab}
+            onSelectTab={handleSelectTab}
             engineStatus={headerMetrics.engineStatus}
             engineLabel={headerMetrics.engineLabel}
             activeCameraCount={headerMetrics.activeCameraCount}
             apiHealth={apiHealth}
             isCollapsed={isSidebarCollapsed}
-            onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+            onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
             isMobileOpen={isMobileMenuOpen}
             onCloseMobile={() => setIsMobileMenuOpen(false)}
           />
@@ -275,7 +281,7 @@ export default function AppLayout() {
                     key={item.id}
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
-                    onClick={() => setCurrentTab(item.id)}
+                    onClick={() => handleSelectTab(item.id)}
                     className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[8px] text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${
                       isActive
                         ? 'bg-[#3B82F6] border-[#3B82F6] text-white font-semibold'
@@ -322,10 +328,10 @@ export default function AppLayout() {
                   webcamStatus={webcamState.status}
                   recentEvents={events}
                   onInspectCamera={handleInspectCamera}
-                  onOpenLiveCameras={() => setCurrentTab('cameras')}
-                  onOpenSettings={() => setCurrentTab('settings')}
-                  onOpenEdgeEngine={() => setCurrentTab('edge-engine')}
-                  onOpenActivityLog={() => setCurrentTab('activity')}
+                  onOpenLiveCameras={() => handleSelectTab('cameras')}
+                  onOpenSettings={() => handleSelectTab('settings')}
+                  onOpenEdgeEngine={() => handleSelectTab('edge-engine')}
+                  onOpenActivityLog={() => handleSelectTab('activity')}
                 />
               </PageTransition>
             )}
@@ -351,7 +357,7 @@ export default function AppLayout() {
                 <ActivityLogPage
                   events={events}
                   onClearEvents={() => setEvents([])}
-                  onOpenLiveCameras={() => setCurrentTab('cameras')}
+                  onOpenLiveCameras={() => handleSelectTab('cameras')}
                 />
               </PageTransition>
             )}
@@ -361,7 +367,7 @@ export default function AppLayout() {
                 <AnalyticsPage
                   samples={telemetrySamples}
                   engineLabel={headerMetrics.engineLabel}
-                  onOpenLiveCameras={() => setCurrentTab('cameras')}
+                  onOpenLiveCameras={() => handleSelectTab('cameras')}
                 />
               </PageTransition>
             )}
@@ -390,8 +396,8 @@ export default function AppLayout() {
                   isSidebarCollapsed={isSidebarCollapsed}
                   onToggleSidebarCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
                   onRecheckApi={() => setApiHealthCheckTrigger((n) => n + 1)}
-                  onOpenLiveCameras={() => setCurrentTab('cameras')}
-                  onOpenEdgeEngine={() => setCurrentTab('edge-engine')}
+                  onOpenLiveCameras={() => handleSelectTab('cameras')}
+                  onOpenEdgeEngine={() => handleSelectTab('edge-engine')}
                 />
               </PageTransition>
             )}
@@ -404,7 +410,7 @@ export default function AppLayout() {
                   isCheckingApi={isCheckingApi}
                   onRetryEngine={() => setEngineRetryTrigger((n) => n + 1)}
                   onRecheckApi={() => setApiHealthCheckTrigger((n) => n + 1)}
-                  onOpenLiveCameras={() => setCurrentTab('cameras')}
+                  onOpenLiveCameras={() => handleSelectTab('cameras')}
                 />
               </PageTransition>
             )}

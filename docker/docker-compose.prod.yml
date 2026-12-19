@@ -60,12 +60,12 @@ services:
     networks:
       - sightforge_network
 
-  # AI Realtime Stream Inference Engine (overlay docker/docker-compose.gpu.yml on NVIDIA GPU nodes)
-  ai_engine:
+  # Vision Realtime Stream Inference Engine (overlay docker/docker-compose.gpu.yml on NVIDIA GPU nodes)
+  vision_engine:
     build:
       context: ..
       dockerfile: docker/Dockerfile.ai
-    container_name: sightforge-ai-engine-prod
+    container_name: sightforge-vision-engine-prod
     restart: always
     environment:
       - BACKEND_URL=http://backend:8000/api/v1
@@ -73,7 +73,7 @@ services:
       - CV_DEVICE=${CV_DEVICE:-auto}
       - LOG_LEVEL=${LOG_LEVEL:-WARNING}
     volumes:
-      - ../ai_engine/weights:/app/ai_engine/weights
+      - ../vision_engine/weights:/app/vision_engine/weights
       - ../data/storage:/app/data/storage
     depends_on:
       - backend

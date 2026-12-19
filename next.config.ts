@@ -62,7 +62,7 @@ export default function nextConfig(phase: string): NextConfig {
         "node_modules/axe-core/**",
         "public/assets/aistudio/**",
         "backend/**",
-        "ai_engine/**",
+        "vision_engine/**",
         "tests/**",
         "docs/**",
         "scripts/**",

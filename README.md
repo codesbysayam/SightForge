@@ -5,7 +5,7 @@
 SIGHTFORGE is a light-first computer vision operations platform with two clearly separated runtime modes:
 
 1. **Browser-Local Edge Mode (Default, Zero API Keys Required)**: Runs directly from the root Next.js 15 application using modular TensorFlow.js (`@tensorflow/tfjs-core`, `@tensorflow/tfjs-converter`, `@tensorflow/tfjs-backend-webgl`, `@tensorflow/tfjs-backend-cpu`), `@tensorflow-models/coco-ssd` (`lite_mobilenet_v2`), and a per-camera client-side **Greedy IoU Tracker**.
-2. **Optional Self-Hosted Python Backend Mode (`backend/` + `ai_engine/`)**: Adds FastAPI REST endpoints, Ultralytics **YOLOv8** person detection, **YOLOv8-Pose** (17 COCO keypoints), **ByteTrack** multi-object tracking, and server-side RTSP camera ingestion.
+2. **Optional Self-Hosted Python Backend Mode (`backend/` + `vision_engine/`)**: Adds FastAPI REST endpoints, Ultralytics **YOLOv8** person detection, **YOLOv8-Pose** (17 COCO keypoints), **ByteTrack** multi-object tracking, and server-side RTSP camera ingestion.
 
 ---
 
@@ -13,13 +13,13 @@ SIGHTFORGE is a light-first computer vision operations platform with two clearly
 
 The **root directory** is the sole active web application:
 
-- `app/` — Next.js 15 App Router pages, SEO routes (`robots.ts`, `sitemap.ts`, `icon.svg`), error boundaries, and health endpoints (`/api/health`, `/api/health/live`, `/api/health/ready`).
+- `app/` — Next.js 15 App Router pages, SEO routes (`robots.ts`, `sitemap.ts`, `icon.svg`), error boundaries, and health endpoints (`/gateway/health`, `/gateway/health/live`, `/gateway/health/ready`).
 - `components/` — Operations UI (`AppLayout`, `Header`, `Sidebar`, `CameraStream`, `CameraPermissionView`, `ObjectDetectionOverlay`, `CVControlPanel`, `CVDebugPanel`, `pages/*`, `overview/ProductStory`, `motion/Reveal`).
 - `context/` — `CVSettingsContext` for real-time confidence and IoU threshold synchronization.
 - `hooks/` — `useCamera` (browser `getUserMedia` lifecycle) and `useCVFrame` (stream-aware monotonic frame acceptance and stale-frame expiry).
 - `lib/` — Modular TensorFlow.js model loader (`lib/cv/model-loader.ts`), person detection helper, strict JSON API client (`lib/api.ts`), and backend health probe (`lib/api/health.ts`).
 - `utils/` — `CVModelEngine`, per-camera `GreedyIoUTracker`, box validation, and NMS.
-- `backend/` & `ai_engine/` — Optional FastAPI and PyTorch/YOLOv8 services.
+- `backend/` & `vision_engine/` — Optional FastAPI and PyTorch/YOLOv8 services.
 - `tests/` — Automated Node.js unit test suites (`npm test`).
 
 ---

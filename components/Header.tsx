@@ -179,7 +179,7 @@ export default function Header({
 
   const runtimeModeLabel =
     apiHealth?.mode === 'remote-backend' && apiHealth.status === 'online'
-      ? 'Hybrid Edge + API'
+      ? 'Hybrid Edge + Node'
       : 'Browser Local Edge';
 
   const streamLabel =

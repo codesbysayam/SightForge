@@ -40,13 +40,13 @@ shell-backend:
 	docker-compose exec backend /bin/bash
 
 shell-ai:
-	docker-compose exec ai_engine /bin/bash
+	docker-compose exec vision_engine /bin/bash
 
 test:
 	@echo "==> Testing Next.js Root Application..."
 	npm test
 	@echo "==> Testing FastAPI Backend..."
-	pytest -q backend/app/tests ai_engine/tests
+	pytest -q backend/app/tests vision_engine/tests
 
 lint:
 	@echo "==> Linting Root Application (TypeScript & ESLint)..."

@@ -106,7 +106,7 @@ function EngineStatusPanel({
           title: engineLabel,
           detail:
             activeCameraCount > 0
-              ? 'Browser inference running with per-camera Greedy IoU tracking.'
+              ? 'Browser person-only inference running with velocity IoU tracking.'
               : 'Model ready for local camera stream or static demo frame.',
           icon: <CheckCircle2 size={14} className="text-[#38BDF8] shrink-0" />,
           tone: 'text-[#38BDF8]',
@@ -144,14 +144,14 @@ function EngineStatusPanel({
   })();
 
   const apiSummary = !apiHealth
-    ? 'API: Checking'
+    ? 'Node: Checking'
     : apiHealth.status === 'online'
     ? apiHealth.mode === 'local-edge'
       ? 'Local Edge Ready'
-      : 'Remote API Online'
+      : 'Remote Node Online'
     : apiHealth.status === 'degraded'
-    ? 'API Degraded'
-    : 'API Offline';
+    ? 'Node Degraded'
+    : 'Node Offline';
 
   return (
     <div className="p-3 border-t border-[rgba(226,232,240,0.08)]">
@@ -381,7 +381,9 @@ export default function Sidebar({
         inert={!isMobileOpen ? true : undefined}
         aria-label={isMobileOpen ? 'Workspace navigation drawer' : undefined}
         className={`fixed top-0 bottom-0 left-0 z-50 w-[280px] transform transition-transform duration-200 ease-out lg:hidden ${
-          isMobileOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
+          isMobileOpen
+            ? 'translate-x-0 visible'
+            : '-translate-x-full pointer-events-none invisible'
         }`}
       >
         {renderSidebarContent(false, true)}

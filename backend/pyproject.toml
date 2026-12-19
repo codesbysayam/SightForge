@@ -62,7 +62,7 @@ minversion = "6.0"
 addopts = "-ra -q --asyncio-mode=auto"
 testpaths = [
     "backend/app/tests",
-    "ai_engine/tests",
+    "vision_engine/tests",
 ]
 python_files = "test_*.py"
 filterwarnings = [

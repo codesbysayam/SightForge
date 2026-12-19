@@ -33,7 +33,7 @@ const STORY_SCENES = [
     stage: 'Detect',
     title: 'Modular Browser Edge Inference',
     summary:
-      'Loads pre-bundled modular TensorFlow.js packages and COCO-SSD Lite locally with WebGL acceleration and automatic CPU fallback, requiring no external API keys.',
+      'Loads pre-bundled modular TensorFlow.js packages and COCO-SSD Lite locally with WebGL acceleration and automatic CPU fallback, requiring no external service keys.',
     outcome: 'Browser-local execution',
     icon: Cpu,
   },
@@ -84,7 +84,7 @@ export default function ProductStory({
               <p className="text-sm sm:text-[15px] text-[#CBD5E1] leading-relaxed max-w-xl">
                 A precision computer vision operations console built for transparent,
                 verifiable person detection. Run browser-local COCO-SSD inference immediately
-                on your webcam or connect an optional FastAPI YOLOv8 backend for RTSP and
+                on your webcam or connect an optional Python YOLOv8 backend for RTSP and
                 anatomical pose pipelines.
               </p>
             </div>
