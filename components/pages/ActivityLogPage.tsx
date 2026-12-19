@@ -12,6 +12,7 @@ import {
   EmptyState,
   ConfirmDialog,
 } from '../ui';
+import { downloadActivityEventsCsv } from '../../utils/csvExport';
 import type { ActivityEvent } from '../CameraStream';
 
 export interface ActivityLogPageProps {
@@ -64,25 +65,13 @@ export default function ActivityLogPage({
     return sortDir === 'oldest' ? [...list].reverse() : list;
   }, [events, query, cameraFilter, timeRange, sortDir]);
 
+  const isFiltered = filteredEvents.length !== events.length;
+
   const handleExportCsv = () => {
-    if (filteredEvents.length === 0) return;
-    const header = ['timestamp', 'camera', 'event_type', 'class', 'track_id', 'confidence'];
-    const rows = filteredEvents.map((e) => [
-      e.timestamp,
-      `"${e.cameraName.replace(/"/g, '""')}"`,
-      'Detection',
-      e.className,
-      String(e.trackId),
-      (e.confidence * 100).toFixed(1) + '%',
-    ]);
-    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `sightforge_activity_${Date.now()}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadActivityEventsCsv(
+      filteredEvents,
+      isFiltered ? 'sightforge_activity_filtered' : 'sightforge_session_activity'
+    );
   };
 
   return (
@@ -98,9 +87,14 @@ export default function ActivityLogPage({
               size="sm"
               onClick={handleExportCsv}
               disabled={filteredEvents.length === 0}
+              aria-label="Export current session detection activity logs as CSV"
             >
               <Download size={14} />
-              <span>Export CSV</span>
+              <span>
+                {isFiltered && filteredEvents.length > 0
+                  ? `Export CSV (${filteredEvents.length})`
+                  : 'Export CSV'}
+              </span>
             </Button>
             <Button
               variant="secondary"
@@ -156,11 +150,11 @@ export default function ActivityLogPage({
             onClick={() => setSortDir((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
             className="min-h-[40px]"
           >
-            <ArrowUpDown size={13} className="text-[#586258]" />
+            <ArrowUpDown size={13} className="text-[#B4B8A5]" />
             <span>{sortDir === 'newest' ? 'Newest first' : 'Oldest first'}</span>
           </Button>
 
-          <span className="font-mono tabular-nums text-[#788178] whitespace-nowrap pl-1">
+          <span className="font-mono tabular-nums text-[#B4B8A5] whitespace-nowrap pl-1">
             {filteredEvents.length} {filteredEvents.length === 1 ? 'entry' : 'entries'}
           </span>
         </div>
@@ -172,7 +166,7 @@ export default function ActivityLogPage({
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-[#EAECE6] bg-[#F6F7F3] text-[#586258]">
+                  <tr className="border-b border-[rgba(244,244,237,0.12)] bg-[#2F3426] text-[#B4B8A5]">
                     <th className="py-3.5 px-5 font-semibold">Timestamp</th>
                     <th className="py-3.5 px-5 font-semibold">Source camera</th>
                     <th className="py-3.5 px-5 font-semibold">Event type</th>
@@ -181,18 +175,18 @@ export default function ActivityLogPage({
                     <th className="py-3.5 px-5 font-semibold text-right">Confidence</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EAECE6] text-[#1D241E]">
+                <tbody className="divide-y divide-[rgba(244,244,237,0.1)] text-[#F4F4ED]">
                   {filteredEvents.map((evt) => (
                     <tr
                       key={evt.id}
-                      className="hover:bg-[#F6F7F3] transition-colors"
+                      className="hover:bg-[#3A402E] transition-colors"
                     >
-                      <td className="py-3.5 px-5 font-mono tabular-nums text-[#586258] whitespace-nowrap">
+                      <td className="py-3.5 px-5 font-mono tabular-nums text-[#DDE1D2] whitespace-nowrap">
                         {evt.timestamp}
                       </td>
                       <td className="py-3.5 px-5 font-medium">{evt.cameraName}</td>
-                      <td className="py-3.5 px-5 text-[#586258]">Session entry</td>
-                      <td className="py-3.5 px-5 font-semibold text-[#245736]">
+                      <td className="py-3.5 px-5 text-[#B4B8A5]">Session entry</td>
+                      <td className="py-3.5 px-5 font-semibold text-[#D2FF00]">
                         {evt.className}
                       </td>
                       <td className="py-3.5 px-5 font-mono tabular-nums">#{evt.trackId}</td>
@@ -205,18 +199,18 @@ export default function ActivityLogPage({
               </table>
             </div>
 
-            <div className="md:hidden divide-y divide-[#EAECE6]">
+            <div className="md:hidden divide-y divide-[rgba(244,244,237,0.1)]">
               {filteredEvents.map((evt) => (
                 <div key={evt.id} className="p-4 space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#245736]">
+                    <span className="font-semibold text-[#D2FF00]">
                       {evt.className} · Track #{evt.trackId}
                     </span>
-                    <span className="font-mono tabular-nums font-bold text-[#1D241E]">
+                    <span className="font-mono tabular-nums font-bold text-[#F4F4ED]">
                       {Math.round(evt.confidence * 100)}%
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-[#586258]">
+                  <div className="flex items-center justify-between text-[11px] text-[#B4B8A5]">
                     <span className="truncate">{evt.cameraName}</span>
                     <span className="font-mono tabular-nums shrink-0">{evt.timestamp}</span>
                   </div>

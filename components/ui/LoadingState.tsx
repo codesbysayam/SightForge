@@ -45,9 +45,9 @@ export function LoadingState({
     <div
       role="status"
       aria-live="polite"
-      className={`sf-panel p-10 flex items-center justify-center gap-2.5 text-xs font-medium text-[#586258] ${className}`.trim()}
+      className={`sf-panel p-10 flex items-center justify-center gap-2.5 text-xs font-medium text-[#DDE1D2] ${className}`.trim()}
     >
-      <Loader2 size={15} className="text-[#E7B900] animate-spin shrink-0" aria-hidden="true" />
+      <Loader2 size={15} className="text-[#D2FF00] animate-spin shrink-0" aria-hidden="true" />
       <span>{label}</span>
     </div>
   );

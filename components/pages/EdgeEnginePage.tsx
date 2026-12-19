@@ -56,14 +56,14 @@ export default function EdgeEnginePage({
           label: 'Model ready',
           detail: 'Modular TensorFlow.js and COCO-SSD Lite initialized and processing frames.',
           tone: 'green' as const,
-          icon: <CheckCircle2 size={18} className="text-[#397B50]" />,
+          icon: <CheckCircle2 size={18} className="text-[#D2FF00]" />,
         };
       case 'INITIALIZING':
         return {
           label: 'Loading',
           detail: 'Loading pre-bundled modular TensorFlow.js runtime and model weights.',
           tone: 'warning' as const,
-          icon: <Loader2 size={18} className="text-[#E7B900] animate-spin" />,
+          icon: <Loader2 size={18} className="text-[#ECD06F] animate-spin" />,
         };
       case 'CAMERA_BLOCKED':
         return {
@@ -71,14 +71,14 @@ export default function EdgeEnginePage({
           detail:
             'Waiting for local hardware camera permission or static demo selection in Live Cameras.',
           tone: 'default' as const,
-          icon: <VideoOff size={18} className="text-[#788178]" />,
+          icon: <VideoOff size={18} className="text-[#B4B8A5]" />,
         };
       case 'INFERENCE_ERROR':
         return {
           label: 'Inference error',
           detail: cvError || 'A frame inference error occurred. Retry engine initialization.',
           tone: 'danger' as const,
-          icon: <AlertTriangle size={18} className="text-[#B94747]" />,
+          icon: <AlertTriangle size={18} className="text-[#DF6C4F]" />,
         };
       case 'MODEL_UNAVAILABLE':
       default:
@@ -86,7 +86,7 @@ export default function EdgeEnginePage({
           label: 'Unavailable',
           detail: cvError || 'The browser CV model failed to load. Retry initialization below.',
           tone: 'danger' as const,
-          icon: <AlertTriangle size={18} className="text-[#B94747]" />,
+          icon: <AlertTriangle size={18} className="text-[#DF6C4F]" />,
         };
     }
   })();
@@ -123,7 +123,7 @@ export default function EdgeEnginePage({
 
       <section
         aria-label="Edge engine status summary"
-        className="sf-panel grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x-0 sm:divide-x divide-[#EAECE6] overflow-hidden"
+        className="sf-panel sf-kpi-strip overflow-hidden"
       >
         <MetricCard
           label="Runtime state"
@@ -142,7 +142,7 @@ export default function EdgeEnginePage({
           label="Processing latency"
           value={liveLatencyMs > 0 ? `${liveLatencyMs} ms` : 'Not measured'}
           caption={liveFps !== null ? `${liveFps} measured FPS` : 'Awaiting live frames'}
-          valueTone={liveLatencyMs > 0 ? 'blue' : 'default'}
+          valueTone={liveLatencyMs > 0 ? 'warning' : 'default'}
         />
 
         <MetricCard
@@ -165,36 +165,38 @@ export default function EdgeEnginePage({
         <section className="sf-panel overflow-hidden">
           <div className="sf-panel__header">
             <div className="flex items-center gap-2">
-              <Cpu size={15} className="text-[#A66E12]" />
-              <h2 className="text-sm font-bold text-[#1D241E]">Model and execution</h2>
+              <Cpu size={15} className="text-[#ECD06F]" />
+              <h2 className="text-sm font-bold text-[#F4F4ED]">Model and execution</h2>
             </div>
             {statusMeta.icon}
           </div>
 
-          <dl className="divide-y divide-[#EAECE6] text-xs">
+          <dl className="divide-y divide-[rgba(244,244,237,0.1)] text-xs">
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#586258]">Active model</dt>
-              <dd className="font-mono font-semibold text-[#1D241E]">
+              <dt className="text-[#DDE1D2] shrink-0">Active model</dt>
+              <dd className="font-mono font-semibold text-[#F4F4ED] text-right break-words min-w-0">
                 {cvFrame.model !== 'uninitialized'
                   ? cvFrame.model
                   : 'coco-ssd:lite_mobilenet_v2'}
               </dd>
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#586258]">Engine label</dt>
-              <dd className="font-medium text-[#1D241E]">{engineLabel}</dd>
+              <dt className="text-[#DDE1D2] shrink-0">Engine label</dt>
+              <dd className="font-medium text-[#F4F4ED] text-right break-words min-w-0">
+                {engineLabel}
+              </dd>
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#586258]">Model availability</dt>
+              <dt className="text-[#DDE1D2] shrink-0">Model availability</dt>
               <dd
-                className={`font-semibold ${
+                className={`font-semibold text-right min-w-0 ${
                   isModelReady
-                    ? 'text-[#245736]'
+                    ? 'text-[#D2FF00]'
                     : isModelInitializing
-                    ? 'text-[#A66E12]'
+                    ? 'text-[#ECD06F]'
                     : cvError
-                    ? 'text-[#B94747]'
-                    : 'text-[#586258]'
+                    ? 'text-[#FF9B82]'
+                    : 'text-[#DDE1D2]'
                 }`}
               >
                 {isModelReady
@@ -207,12 +209,16 @@ export default function EdgeEnginePage({
               </dd>
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#586258]">Tracker algorithm</dt>
-              <dd className="font-mono text-[#1D241E]">Per-camera Greedy IoU</dd>
+              <dt className="text-[#DDE1D2] shrink-0">Tracker algorithm</dt>
+              <dd className="font-mono text-[#F4F4ED] text-right min-w-0">
+                Per-camera Greedy IoU
+              </dd>
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#586258]">Pose estimation</dt>
-              <dd className="text-[#788178]">Requires optional Python YOLOv8-Pose</dd>
+              <dt className="text-[#DDE1D2] shrink-0">Pose estimation</dt>
+              <dd className="text-[#B4B8A5] text-right min-w-0">
+                Requires optional Python YOLOv8-Pose
+              </dd>
             </div>
           </dl>
         </section>
@@ -220,38 +226,42 @@ export default function EdgeEnginePage({
         <section className="sf-panel overflow-hidden">
           <div className="sf-panel__header">
             <div className="flex items-center gap-2">
-              <Layers size={15} className="text-[#397B50]" />
-              <h2 className="text-sm font-bold text-[#1D241E]">Frame processing pipeline</h2>
+              <Layers size={15} className="text-[#D2FF00]" />
+              <h2 className="text-sm font-bold text-[#F4F4ED]">Frame processing pipeline</h2>
             </div>
-            <span className="text-[11px] font-mono text-[#788178]">Atomic state</span>
+            <span className="text-[11px] font-mono text-[#B4B8A5]">Atomic state</span>
           </div>
 
-          <dl className="divide-y divide-[#EAECE6] text-xs">
+          <dl className="divide-y divide-[rgba(244,244,237,0.1)] text-xs">
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#586258]">Selected source</dt>
-              <dd className="font-semibold text-[#1D241E] truncate">{activeCameraName}</dd>
+              <dt className="text-[#DDE1D2] shrink-0">Selected source</dt>
+              <dd className="font-semibold text-[#F4F4ED] truncate min-w-0 text-right">
+                {activeCameraName}
+              </dd>
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#586258]">Source type and camera state</dt>
-              <dd className="font-mono text-[#1D241E]">
+              <dt className="text-[#DDE1D2] shrink-0">Source type and camera state</dt>
+              <dd className="font-mono text-[#F4F4ED] text-right break-words min-w-0">
                 {activeSourceType} · {cameraStatus}
               </dd>
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#586258]">Latest monotonic frame ID</dt>
-              <dd className="font-mono tabular-nums font-semibold text-[#1D241E]">
+              <dt className="text-[#DDE1D2] shrink-0">Latest monotonic frame ID</dt>
+              <dd className="font-mono tabular-nums font-semibold text-[#F4F4ED] text-right min-w-0">
                 {cvFrame.frame_id > 0 ? `#${cvFrame.frame_id}` : 'Idle'}
               </dd>
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#586258]">Last frame timestamp</dt>
-              <dd className="font-mono tabular-nums text-[#1D241E]">{formattedTimestamp}</dd>
+              <dt className="text-[#DDE1D2] shrink-0">Last frame timestamp</dt>
+              <dd className="font-mono tabular-nums text-[#F4F4ED] text-right min-w-0">
+                {formattedTimestamp}
+              </dd>
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#586258]">Stale frame expiry</dt>
+              <dt className="text-[#DDE1D2] shrink-0">Stale frame expiry</dt>
               <dd
-                className={`font-semibold ${
-                  isStale ? 'text-[#B94747]' : 'text-[#245736]'
+                className={`font-semibold text-right min-w-0 ${
+                  isStale ? 'text-[#FF9B82]' : 'text-[#D2FF00]'
                 }`}
               >
                 {isStale ? 'Expired (>5s without frame)' : 'Healthy (5000 ms guard)'}
@@ -263,16 +273,16 @@ export default function EdgeEnginePage({
 
       <section className="sf-panel p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="p-2 rounded-[10px] bg-[#EDF3F9] text-[#2A4E73] shrink-0">
+          <div className="p-2 rounded-[7.2px] bg-[#ECD06F]/14 border border-[#ECD06F]/35 text-[#ECD06F] shrink-0">
             <ShieldCheck size={17} />
           </div>
           <div className="space-y-1 text-xs">
-            <h2 className="text-sm font-bold text-[#1D241E]">
+            <h2 className="text-sm font-bold text-[#F4F4ED]">
               Decoupled local inference and API health
             </h2>
-            <p className="text-[#586258] leading-relaxed">
+            <p className="text-[#DDE1D2] leading-relaxed">
               {statusMeta.detail} Current API probe:{' '}
-              <span className="font-mono font-semibold text-[#1D241E]">
+              <span className="font-mono font-semibold text-[#F4F4ED]">
                 {apiHealth
                   ? `${apiHealth.status.toUpperCase()}: ${apiHealth.message}`
                   : 'Checking...'}

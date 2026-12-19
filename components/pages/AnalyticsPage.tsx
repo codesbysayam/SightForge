@@ -103,7 +103,7 @@ export default function AnalyticsPage({
                 { key: '10', label: 'Last 10' },
               ]}
             />
-            <span className="text-xs font-mono tabular-nums text-[#788178]">
+            <span className="text-xs font-mono tabular-nums text-[#B4B8A5]">
               {summary.sampleCount} measured {summary.sampleCount === 1 ? 'frame' : 'frames'}
             </span>
           </div>
@@ -113,13 +113,13 @@ export default function AnalyticsPage({
       {/* Measured KPI Row */}
       <section
         aria-label="Measured session metrics"
-        className="sf-panel grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x-0 sm:divide-x divide-[#EAECE6] overflow-hidden"
+        className="sf-panel sf-kpi-strip overflow-hidden"
       >
         <MetricCard
           label="Average latency"
           value={summary.avgLatencyMs !== null ? `${summary.avgLatencyMs} ms` : 'Not measured'}
           caption="Per processed frame"
-          valueTone={summary.avgLatencyMs !== null ? 'blue' : 'default'}
+          valueTone={summary.avgLatencyMs !== null ? 'warning' : 'default'}
         />
 
         <MetricCard
@@ -133,6 +133,7 @@ export default function AnalyticsPage({
           label="Peak persons"
           value={summary.sampleCount > 0 ? summary.peakPersons : 'No samples'}
           caption="Maximum in selected window"
+          valueTone={summary.sampleCount > 0 ? 'green' : 'default'}
         />
 
         <MetricCard
@@ -144,17 +145,17 @@ export default function AnalyticsPage({
 
       {visibleSamples.length > 1 ? (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <section className="sf-panel overflow-hidden">
+          <section className="sf-panel overflow-hidden min-w-0">
             <div className="sf-panel__header">
               <div>
-                <h2 className="text-sm font-bold text-[#1D241E]">
+                <h2 className="text-sm font-bold text-[#F4F4ED]">
                   Inference latency (ms)
                 </h2>
-                <p className="text-xs text-[#586258] mt-0.5">
+                <p className="text-xs text-[#B4B8A5] mt-0.5">
                   Measured frame inference duration across the selected sample window
                 </p>
               </div>
-              <span className="text-[11px] font-mono text-[#2A4E73]">Unit: ms</span>
+              <span className="text-[11px] font-mono text-[#ECD06F]">Unit: ms</span>
             </div>
 
             <div className="p-5 h-72 w-full">
@@ -163,24 +164,25 @@ export default function AnalyticsPage({
                   data={visibleSamples}
                   margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#EAECE6" />
-                  <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: '#586258' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#586258' }} unit="ms" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(244,244,237,0.12)" />
+                  <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: '#B4B8A5' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#B4B8A5' }} unit="ms" />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#FFFFFF',
-                      border: '1px solid #DCE1D9',
-                      borderRadius: '10px',
+                      backgroundColor: '#282C20',
+                      border: '1px solid rgba(244,244,237,0.22)',
+                      borderRadius: '7.2px',
+                      color: '#F4F4ED',
                       fontSize: '12px',
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: '11px' }} />
+                  <Legend wrapperStyle={{ fontSize: '11px', color: '#DDE1D2' }} />
                   <Area
                     type="monotone"
                     dataKey="latencyMs"
                     name="Inference time (ms)"
-                    stroke="#426E9C"
-                    fill="#EDF3F9"
+                    stroke="#ECD06F"
+                    fill="rgba(236, 208, 111, 0.16)"
                     strokeWidth={2}
                     isAnimationActive={false}
                   />
@@ -189,17 +191,17 @@ export default function AnalyticsPage({
             </div>
           </section>
 
-          <section className="sf-panel overflow-hidden">
+          <section className="sf-panel overflow-hidden min-w-0">
             <div className="sf-panel__header">
               <div>
-                <h2 className="text-sm font-bold text-[#1D241E]">
+                <h2 className="text-sm font-bold text-[#F4F4ED]">
                   Occupancy and visible tracks
                 </h2>
-                <p className="text-xs text-[#586258] mt-0.5">
+                <p className="text-xs text-[#B4B8A5] mt-0.5">
                   Verified person detections vs. active track IDs per frame
                 </p>
               </div>
-              <span className="text-[11px] font-mono text-[#245736]">Unit: count</span>
+              <span className="text-[11px] font-mono text-[#D2FF00]">Unit: count</span>
             </div>
 
             <div className="p-5 h-72 w-full">
@@ -208,23 +210,24 @@ export default function AnalyticsPage({
                   data={visibleSamples}
                   margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#EAECE6" />
-                  <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: '#586258' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#586258' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(244,244,237,0.12)" />
+                  <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: '#B4B8A5' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#B4B8A5' }} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#FFFFFF',
-                      border: '1px solid #DCE1D9',
-                      borderRadius: '10px',
+                      backgroundColor: '#282C20',
+                      border: '1px solid rgba(244,244,237,0.22)',
+                      borderRadius: '7.2px',
+                      color: '#F4F4ED',
                       fontSize: '12px',
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: '11px' }} />
+                  <Legend wrapperStyle={{ fontSize: '11px', color: '#DDE1D2' }} />
                   <Line
                     type="stepAfter"
                     dataKey="personCount"
                     name="Persons"
-                    stroke="#397B50"
+                    stroke="#D2FF00"
                     strokeWidth={2}
                     dot={false}
                     isAnimationActive={false}
@@ -233,7 +236,7 @@ export default function AnalyticsPage({
                     type="stepAfter"
                     dataKey="trackedCount"
                     name="Tracked IDs"
-                    stroke="#E7B900"
+                    stroke="#DF6C4F"
                     strokeWidth={2}
                     dot={false}
                     isAnimationActive={false}

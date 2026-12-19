@@ -101,7 +101,7 @@ export function ObjectDetectionOverlay({
   showTrackIds = true,
   showSkeleton = false,
   showKeypoints = false,
-  color = '#3F8F5B',
+  color = '#B2C73A',
   debugMode = false,
 }: ObjectDetectionOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -154,15 +154,15 @@ export function ObjectDetectionOverlay({
         if (w <= 0 || h <= 0) continue;
 
         // Primary bounding box
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 2;
         ctx.strokeStyle = color;
         ctx.beginPath();
         ctx.strokeRect(x, y, w, h);
 
-        // High-contrast corner brackets
-        const cornerLen = Math.min(14, w * 0.2, h * 0.2);
+        // High-voltage vivid lime corner brackets
+        const cornerLen = Math.min(14, w * 0.22, h * 0.22);
         ctx.lineWidth = 3.5;
-        ctx.strokeStyle = '#E7B900';
+        ctx.strokeStyle = '#D2FF00';
 
         // Top-left
         ctx.beginPath();
@@ -202,14 +202,14 @@ export function ObjectDetectionOverlay({
           }
           const labelText = parts.join(' ');
 
-          ctx.font = '600 11px system-ui, -apple-system, sans-serif';
+          ctx.font = '700 11px system-ui, -apple-system, sans-serif';
           const textMetrics = ctx.measureText(labelText);
-          const paddingH = 6;
-          const tagH = 18;
+          const paddingH = 7;
+          const tagH = 19;
           const tagW = textMetrics.width + paddingH * 2;
           const tagY = Math.max(0, y - tagH);
 
-          ctx.fillStyle = color;
+          ctx.fillStyle = '#D2FF00';
           ctx.beginPath();
           if (typeof ctx.roundRect === 'function') {
             ctx.roundRect(x, tagY, tagW, tagH, [4, 4, 0, 0]);
@@ -218,7 +218,7 @@ export function ObjectDetectionOverlay({
           }
           ctx.fill();
 
-          ctx.fillStyle = '#FFFFFF';
+          ctx.fillStyle = '#282C20';
           ctx.fillText(labelText, x + paddingH, tagY + 13);
         }
       }
@@ -235,7 +235,7 @@ export function ObjectDetectionOverlay({
           }
 
           ctx.lineWidth = 2;
-          ctx.strokeStyle = '#E7B900';
+          ctx.strokeStyle = '#ECD06F';
           for (const [from, to] of SKELETON_PAIRS) {
             const p1 = kpMap.get(from);
             const p2 = kpMap.get(to);
@@ -255,10 +255,10 @@ export function ObjectDetectionOverlay({
 
                 ctx.beginPath();
                 ctx.arc(kx, ky, 3.5, 0, Math.PI * 2);
-                ctx.fillStyle = '#3F8F5B';
+                ctx.fillStyle = '#D2FF00';
                 ctx.fill();
                 ctx.lineWidth = 1.5;
-                ctx.strokeStyle = '#FFFFFF';
+                ctx.strokeStyle = '#282C20';
                 ctx.stroke();
               }
             }
@@ -268,9 +268,9 @@ export function ObjectDetectionOverlay({
 
       if (debugMode) {
         ctx.font = '600 10px ui-monospace, SFMono-Regular, monospace';
-        ctx.fillStyle = 'rgba(17, 19, 16, 0.78)';
+        ctx.fillStyle = 'rgba(28, 31, 22, 0.85)';
         ctx.fillRect(offsetX + 8, offsetY + 8, 178, 20);
-        ctx.fillStyle = '#FDE047';
+        ctx.fillStyle = '#D2FF00';
         ctx.fillText(
           `SRC ${srcW}x${srcH} | BOXES ${detections.length}`,
           offsetX + 14,
@@ -280,6 +280,20 @@ export function ObjectDetectionOverlay({
     };
 
     draw();
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            draw();
+          })
+        : null;
+    resizeObserver?.observe(canvas);
+    window.addEventListener('resize', draw);
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', draw);
+    };
   }, [
     videoRef,
     detections,

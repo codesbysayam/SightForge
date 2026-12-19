@@ -1,19 +1,23 @@
 import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+const plusJakartaSans = localFont({
+  src: './fonts/plus-jakarta-sans-latin.woff2',
+  weight: '400 800',
+  style: 'normal',
   variable: '--font-plus-jakarta',
   display: 'swap',
+  fallback: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const jetbrainsMono = localFont({
+  src: './fonts/jetbrains-mono-latin.woff2',
+  weight: '400 700',
+  style: 'normal',
   variable: '--font-jetbrains-mono',
   display: 'swap',
+  fallback: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
 });
 
 const siteUrl = (
@@ -72,8 +76,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#F6F7F3',
-  colorScheme: 'light',
+  themeColor: '#282C20',
+  colorScheme: 'dark',
 };
 
 const softwareApplicationSchema = {
@@ -107,7 +111,7 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="font-sans bg-[#F6F7F3] text-[#1D241E] min-h-screen antialiased selection:bg-[#FFF8E3] selection:text-[#1D241E]">
+      <body className="font-sans bg-[#282C20] text-[#F4F4ED] min-h-screen antialiased selection:bg-[#D2FF00] selection:text-[#282C20]">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

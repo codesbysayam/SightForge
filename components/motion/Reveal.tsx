@@ -9,6 +9,8 @@ interface RevealProps {
   className?: string;
 }
 
+const SNAPPY_EASE: [number, number, number, number] = [0.65, 0.05, 0, 1];
+
 export default function Reveal({ children, delay = 0, className = '' }: RevealProps) {
   const prefersReducedMotion = useReducedMotion();
 
@@ -18,13 +20,13 @@ export default function Reveal({ children, delay = 0, className = '' }: RevealPr
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.12 }}
       transition={{
-        duration: 0.28,
+        duration: 0.34,
         delay,
-        ease: [0.22, 1, 0.36, 1],
+        ease: SNAPPY_EASE,
       }}
       className={className}
     >
@@ -51,11 +53,11 @@ export function PageTransition({
   return (
     <motion.div
       key={pageKey}
-      initial={{ opacity: 0, y: 6 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: 0.2,
-        ease: [0.22, 1, 0.36, 1],
+        duration: 0.24,
+        ease: SNAPPY_EASE,
       }}
       className={className}
     >

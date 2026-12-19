@@ -3,12 +3,14 @@ import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 export default function nextConfig(phase: string): NextConfig {
+  const enableStandalone = process.env.NEXT_OUTPUT_STANDALONE === "1";
+
   return {
     distDir:
       phase === PHASE_DEVELOPMENT_SERVER
         ? "node_modules/.cache/next-dev"
         : ".next",
-    output: process.env.NEXT_OUTPUT_STANDALONE === "1" ? "standalone" : undefined,
+    output: enableStandalone ? "standalone" : undefined,
     poweredByHeader: false,
     productionBrowserSourceMaps: false,
     allowedDevOrigins: ["*.run.app", "localhost", "127.0.0.1"],
@@ -34,14 +36,13 @@ export default function nextConfig(phase: string): NextConfig {
     },
     experimental: {
       optimizePackageImports: ["lucide-react", "recharts", "motion"],
-      webpackMemoryOptimizations: true,
-      cpus: 1,
     },
     outputFileTracingExcludes: {
       "*": [
         "node_modules/.cache/**",
         "node_modules/@img/**",
         "node_modules/sharp/**",
+        "node_modules/@next/swc-linux-x64-gnu/**",
         "node_modules/@tensorflow/**",
         "node_modules/@tensorflow-models/**",
         "node_modules/recharts/**",
@@ -50,6 +51,9 @@ export default function nextConfig(phase: string): NextConfig {
         "node_modules/typescript/**",
         "node_modules/eslint/**",
         "node_modules/prettier/**",
+        "node_modules/lightningcss*/**",
+        "node_modules/@tailwindcss/**",
+        "node_modules/axe-core/**",
         "public/assets/aistudio/**",
         "backend/**",
         "ai_engine/**",
@@ -84,8 +88,23 @@ export default function nextConfig(phase: string): NextConfig {
         },
       ];
     },
-    webpack: (config) => {
+    webpack: (config, { isServer }) => {
       config.resolve = config.resolve || {};
+      if (isServer) {
+        const prevExternals = config.externals;
+        config.externals = [
+          ...(Array.isArray(prevExternals)
+            ? prevExternals
+            : prevExternals
+              ? [prevExternals]
+              : []),
+          "@tensorflow/tfjs-core",
+          "@tensorflow/tfjs-converter",
+          "@tensorflow/tfjs-backend-webgl",
+          "@tensorflow/tfjs-backend-cpu",
+          "@tensorflow-models/coco-ssd",
+        ];
+      }
       // Resolve modular TensorFlow.js packages to their official pre-bundled
       // Flat ESM (.fesm.min.js) distributions so webpack bundles 4 compact files
       // (~1 MB total) instead of 1,200+ individual kernel files.

@@ -54,17 +54,17 @@ export class ErrorBoundary extends React.Component<
     return (
       <div
         role="alert"
-        className="min-h-[320px] flex items-center justify-center p-6 bg-[#F6F7F3] text-[#1D241E]"
+        className="min-h-[320px] flex items-center justify-center p-6 bg-[#282C20] text-[#F4F4ED]"
       >
-        <div className="w-full max-w-md rounded-[18px] bg-white border border-[#DCE1D9] shadow-xs p-6 text-center space-y-4">
-          <div className="mx-auto w-11 h-11 rounded-full bg-[#FFF0F2] border border-[#C85F78]/45 flex items-center justify-center text-[#B94747]">
+        <div className="w-full max-w-md rounded-[9.87px] bg-[#323728] border border-[rgba(244,244,237,0.16)] p-6 text-center space-y-4">
+          <div className="mx-auto w-11 h-11 rounded-[7.2px] bg-[#DF6C4F]/20 border border-[#DF6C4F]/45 flex items-center justify-center text-[#FF9B82]">
             <AlertTriangle size={20} />
           </div>
           <div className="space-y-1.5">
-            <h2 className="text-base font-bold text-[#1D241E]">
+            <h2 className="text-base font-bold text-[#F4F4ED] tracking-[-0.02em]">
               {this.props.fallbackTitle || 'Something went wrong'}
             </h2>
-            <p className="text-xs text-[#586258] leading-relaxed break-words">
+            <p className="text-xs text-[#DDE1D2] leading-relaxed break-words">
               {this.state.message}
             </p>
           </div>

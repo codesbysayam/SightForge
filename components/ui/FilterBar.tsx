@@ -27,7 +27,7 @@ export function FilterBar<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className={`inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#F0F2ED] border border-[#DCE1D9] ${className}`.trim()}
+      className={`inline-flex items-center gap-1 p-1 rounded-[7.2px] bg-[#282C20] border border-[rgba(244,244,237,0.16)] ${className}`.trim()}
     >
       {options.map((opt) => {
         const isActive = value === opt.key;
@@ -37,10 +37,10 @@ export function FilterBar<T extends string>({
             type="button"
             aria-pressed={isActive}
             onClick={() => onChange(opt.key)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] text-xs font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5.5px] text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               isActive
-                ? 'bg-white text-[#1D241E] font-semibold shadow-2xs'
-                : 'text-[#586258] hover:text-[#1D241E]'
+                ? 'bg-[#D2FF00] text-[#282C20]'
+                : 'text-[#DDE1D2] hover:text-[#F4F4ED] hover:bg-[#3A402E]'
             }`}
           >
             {opt.icon}

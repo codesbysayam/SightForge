@@ -24,53 +24,46 @@ export interface StatusBadgeProps {
 const TONE_CONFIG: Record<
   StatusTone,
   {
-    light: string;
-    dark: string;
+    inline: string;
     tinted: string;
     dot: string;
     icon: React.ComponentType<{ size?: number; className?: string }>;
   }
 > = {
   live: {
-    light: 'text-[#245736]',
-    dark: 'text-[#86EFAC]',
-    tinted: 'bg-[#EDF6EF] border-[#397B50]/25 text-[#245736]',
-    dot: 'bg-[#397B50]',
+    inline: 'text-[#D2FF00]',
+    tinted: 'bg-[#D2FF00]/12 border-[#D2FF00]/40 text-[#D2FF00]',
+    dot: 'bg-[#D2FF00]',
     icon: CheckCircle2,
   },
   standby: {
-    light: 'text-[#586258]',
-    dark: 'text-white/80',
-    tinted: 'bg-[#F0F2ED] border-[#DCE1D9] text-[#586258]',
-    dot: 'bg-[#788178]',
+    inline: 'text-[#DDE1D2]',
+    tinted: 'bg-[#282C20]/80 border-[rgba(244,244,237,0.16)] text-[#DDE1D2]',
+    dot: 'bg-[#B4B8A5]',
     icon: PauseCircle,
   },
   warning: {
-    light: 'text-[#A66E12]',
-    dark: 'text-[#F5CC2E]',
-    tinted: 'bg-[#FFF8E3] border-[#E7B900]/40 text-[#855407]',
-    dot: 'bg-[#E7B900]',
+    inline: 'text-[#ECD06F]',
+    tinted: 'bg-[#ECD06F]/14 border-[#ECD06F]/40 text-[#ECD06F]',
+    dot: 'bg-[#ECD06F]',
     icon: Loader2,
   },
   danger: {
-    light: 'text-[#B94747]',
-    dark: 'text-[#FDA4AF]',
-    tinted: 'bg-[#FFF0F2] border-[#C85F78]/35 text-[#8F2D46]',
-    dot: 'bg-[#B94747]',
+    inline: 'text-[#FF9B82]',
+    tinted: 'bg-[#DF6C4F]/16 border-[#DF6C4F]/45 text-[#FF9B82]',
+    dot: 'bg-[#DF6C4F]',
     icon: ShieldAlert,
   },
   info: {
-    light: 'text-[#2A4E73]',
-    dark: 'text-[#93C5FD]',
-    tinted: 'bg-[#EDF3F9] border-[#426E9C]/25 text-[#2A4E73]',
-    dot: 'bg-[#426E9C]',
+    inline: 'text-[#DDE1D2]',
+    tinted: 'bg-[#B2C73A]/14 border-[#B2C73A]/35 text-[#DDE1D2]',
+    dot: 'bg-[#B2C73A]',
     icon: ImageIcon,
   },
   neutral: {
-    light: 'text-[#586258]',
-    dark: 'text-white/75',
-    tinted: 'bg-[#F6F7F3] border-[#DCE1D9] text-[#586258]',
-    dot: 'bg-[#788178]',
+    inline: 'text-[#B4B8A5]',
+    tinted: 'bg-[#2F3426] border-[rgba(244,244,237,0.14)] text-[#DDE1D2]',
+    dot: 'bg-[#B4B8A5]',
     icon: AlertTriangle,
   },
 };
@@ -90,10 +83,8 @@ export function StatusBadge({
 
   const containerStyle =
     variant === 'tinted' && !onDark
-      ? `px-2.5 py-1 rounded-[8px] border ${palette.tinted}`
-      : onDark
-      ? palette.dark
-      : palette.light;
+      ? `px-2.5 py-1 rounded-[7.2px] border ${palette.tinted}`
+      : palette.inline;
 
   return (
     <span
@@ -102,13 +93,7 @@ export function StatusBadge({
       {useLiveDot && (
         <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full shrink-0 ${palette.dot}`} />
       )}
-      {showIcon && (
-        <Icon
-          size={13}
-          aria-hidden="true"
-          className={`shrink-0 ${tone === 'warning' ? '' : ''}`}
-        />
-      )}
+      {showIcon && <Icon size={13} aria-hidden="true" className="shrink-0" />}
       <span>{label}</span>
     </span>
   );

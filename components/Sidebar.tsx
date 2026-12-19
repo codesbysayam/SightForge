@@ -108,37 +108,37 @@ function EngineStatusPanel({
             activeCameraCount > 0
               ? 'Browser inference running with per-camera Greedy IoU tracking.'
               : 'Model ready for local camera stream or static demo frame.',
-          icon: <CheckCircle2 size={14} className="text-[#397B50] shrink-0" />,
-          tone: 'text-[#245736]',
+          icon: <CheckCircle2 size={14} className="text-[#D2FF00] shrink-0" />,
+          tone: 'text-[#D2FF00]',
         };
       case 'INITIALIZING':
         return {
           title: 'Loading model',
           detail: 'Initializing modular TensorFlow.js and COCO-SSD Lite.',
-          icon: <Loader2 size={14} className="text-[#E7B900] animate-spin shrink-0" />,
-          tone: 'text-[#A66E12]',
+          icon: <Loader2 size={14} className="text-[#ECD06F] animate-spin shrink-0" />,
+          tone: 'text-[#ECD06F]',
         };
       case 'MODEL_UNAVAILABLE':
         return {
           title: 'Model unavailable',
           detail: 'Browser CV model failed to load. Open Edge Engine to retry.',
-          icon: <AlertTriangle size={14} className="text-[#B94747] shrink-0" />,
-          tone: 'text-[#B94747]',
+          icon: <AlertTriangle size={14} className="text-[#DF6C4F] shrink-0" />,
+          tone: 'text-[#FF9B82]',
         };
       case 'INFERENCE_ERROR':
         return {
           title: 'Inference error',
           detail: 'Frame processing halted while camera feed stays independent.',
-          icon: <AlertTriangle size={14} className="text-[#B94747] shrink-0" />,
-          tone: 'text-[#B94747]',
+          icon: <AlertTriangle size={14} className="text-[#DF6C4F] shrink-0" />,
+          tone: 'text-[#FF9B82]',
         };
       case 'CAMERA_BLOCKED':
       default:
         return {
           title: 'Camera standby',
           detail: 'Enable local camera in Live Cameras or inspect the demo frame.',
-          icon: <VideoOff size={14} className="text-[#788178] shrink-0" />,
-          tone: 'text-[#586258]',
+          icon: <VideoOff size={14} className="text-[#B4B8A5] shrink-0" />,
+          tone: 'text-[#DDE1D2]',
         };
     }
   })();
@@ -154,11 +154,11 @@ function EngineStatusPanel({
     : 'API Offline';
 
   return (
-    <div className="p-3 border-t border-[#EAECE6]">
+    <div className="p-3 border-t border-[rgba(244,244,237,0.1)]">
       <button
         type="button"
         onClick={onInspectEngine}
-        className="w-full text-left p-3.5 rounded-[12px] bg-[#F6F7F3] hover:bg-[#F0F2ED] border border-[#DCE1D9] transition-colors space-y-2 cursor-pointer group"
+        className="w-full text-left p-3.5 rounded-[9.87px] bg-[#282C20] hover:bg-[#3A402E] border border-[rgba(244,244,237,0.16)] transition-colors space-y-2 cursor-pointer group"
       >
         <div className="flex items-center justify-between gap-2">
           <span className={`text-xs font-semibold truncate ${statusInfo.tone}`}>
@@ -166,12 +166,12 @@ function EngineStatusPanel({
           </span>
           {statusInfo.icon}
         </div>
-        <p className="text-[11px] text-[#586258] leading-relaxed">{statusInfo.detail}</p>
-        <div className="pt-2 border-t border-[#DCE1D9]/80 flex items-center justify-between text-[11px] font-mono text-[#586258]">
+        <p className="text-[11px] text-[#B4B8A5] leading-relaxed">{statusInfo.detail}</p>
+        <div className="pt-2 border-t border-[rgba(244,244,237,0.1)] flex items-center justify-between text-[11px] font-mono text-[#DDE1D2]">
           <span className="truncate">{apiSummary}</span>
           <ArrowUpRight
             size={12}
-            className="text-[#788178] group-hover:text-[#1D241E] transition-colors shrink-0"
+            className="text-[#B4B8A5] group-hover:text-[#D2FF00] transition-colors shrink-0"
           />
         </div>
       </button>
@@ -208,20 +208,20 @@ export default function Sidebar({
   };
 
   const renderSidebarContent = (compact: boolean, isDrawer: boolean) => (
-    <div className="flex flex-col h-full bg-white border-r border-[#DCE1D9] select-none">
+    <div className="flex flex-col h-full bg-[#323728] border-r border-[rgba(244,244,237,0.12)] select-none">
       {/* Sidebar Top Control */}
       <div
-        className={`flex items-center px-4 py-3.5 border-b border-[#EAECE6] ${
+        className={`flex items-center px-4 py-3.5 border-b border-[rgba(244,244,237,0.1)] ${
           compact ? 'justify-center px-2' : 'justify-between'
         }`}
       >
         {!compact && (
           <div className="min-w-0">
-            <span className="text-[11px] font-semibold tracking-[0.04em] text-[#788178] block">
+            <span className="text-[11px] font-semibold tracking-[0.04em] uppercase text-[#B2C73A] block">
               Workspace
             </span>
             {isDrawer && (
-              <span className="text-[12px] font-bold text-[#1D241E] block mt-0.5 truncate">
+              <span className="text-[12px] font-bold text-[#F4F4ED] block mt-0.5 truncate">
                 Edge Station 01
               </span>
             )}
@@ -231,7 +231,7 @@ export default function Sidebar({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-[8px] text-[#586258] hover:text-[#1D241E] hover:bg-[#F0F2ED] cursor-pointer transition-colors"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-[7.2px] text-[#DDE1D2] hover:text-[#F4F4ED] hover:bg-[#3A402E] cursor-pointer transition-colors"
             aria-label="Close navigation drawer"
           >
             <X size={18} />
@@ -242,14 +242,14 @@ export default function Sidebar({
             type="button"
             onClick={onToggleCollapse}
             title={compact ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden lg:flex min-w-[36px] min-h-[36px] items-center justify-center rounded-[8px] text-[#586258] hover:text-[#1D241E] hover:bg-[#F0F2ED] transition-colors cursor-pointer"
+            className="hidden lg:flex min-w-[36px] min-h-[36px] items-center justify-center rounded-[7.2px] text-[#DDE1D2] hover:text-[#F4F4ED] hover:bg-[#3A402E] transition-colors cursor-pointer"
             aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {compact ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
         )}
         {!isDrawer && compact && (
-          <span className="lg:hidden text-[10px] font-bold tracking-[0.06em] text-[#788178]">
+          <span className="lg:hidden text-[10px] font-bold tracking-[0.06em] text-[#B4B8A5]">
             NAV
           </span>
         )}
@@ -265,11 +265,14 @@ export default function Sidebar({
         {WORKSPACE_NAV_GROUPS.map((group) => (
           <div key={group.section} className="space-y-1">
             {!compact ? (
-              <div className="px-3 pb-1 text-[11px] font-semibold text-[#788178]">
+              <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#B4B8A5]">
                 {group.section}
               </div>
             ) : (
-              <div aria-hidden="true" className="mx-auto w-5 h-px bg-[#EAECE6] mb-2" />
+              <div
+                aria-hidden="true"
+                className="mx-auto w-5 h-px bg-[rgba(244,244,237,0.12)] mb-2"
+              />
             )}
 
             {group.items.map((item) => {
@@ -284,18 +287,18 @@ export default function Sidebar({
                   aria-label={compact ? item.label : undefined}
                   title={compact ? item.label : undefined}
                   onClick={() => handleNavigate(item.id)}
-                  className={`w-full min-h-[42px] flex items-center gap-3 rounded-[10px] text-[13px] transition-colors duration-150 whitespace-nowrap cursor-pointer ${
+                  className={`w-full min-h-[42px] flex items-center gap-3 rounded-[7.2px] text-[13px] transition-all duration-150 whitespace-nowrap cursor-pointer ${
                     compact ? 'justify-center px-2' : 'px-3 py-2'
                   } ${
                     isActive
-                      ? 'bg-[#FFF8E3] text-[#1D241E] font-semibold border border-[#E7B900]/45 shadow-2xs'
-                      : 'text-[#586258] hover:text-[#1D241E] hover:bg-[#F6F7F3] font-medium border border-transparent'
+                      ? 'bg-[#D2FF00] text-[#282C20] font-bold border border-[#D2FF00]'
+                      : 'text-[#DDE1D2] hover:text-[#F4F4ED] hover:bg-[#3A402E] font-medium border border-transparent'
                   }`}
                 >
                   <Icon
                     size={17}
                     className={
-                      isActive ? 'text-[#211D0C] shrink-0' : 'text-[#788178] shrink-0'
+                      isActive ? 'text-[#282C20] shrink-0' : 'text-[#B4B8A5] shrink-0'
                     }
                   />
                   {!compact && (
@@ -318,22 +321,22 @@ export default function Sidebar({
           onInspectEngine={() => handleNavigate('edge-engine')}
         />
       ) : (
-        <div className="p-2.5 border-t border-[#EAECE6] flex justify-center">
+        <div className="p-2.5 border-t border-[rgba(244,244,237,0.1)] flex justify-center">
           <button
             type="button"
             onClick={() => handleNavigate('edge-engine')}
             title={`Edge Engine: ${engineStatus}`}
             aria-label={`Open Edge Engine diagnostics (${engineStatus})`}
-            className="w-10 h-10 rounded-[10px] bg-[#F6F7F3] hover:bg-[#F0F2ED] border border-[#DCE1D9] flex items-center justify-center cursor-pointer transition-colors"
+            className="w-10 h-10 rounded-[7.2px] bg-[#282C20] hover:bg-[#3A402E] border border-[rgba(244,244,237,0.16)] flex items-center justify-center cursor-pointer transition-colors"
           >
             {engineStatus === 'READY' ? (
-              <CheckCircle2 size={16} className="text-[#397B50]" />
+              <CheckCircle2 size={16} className="text-[#D2FF00]" />
             ) : engineStatus === 'INITIALIZING' ? (
-              <Loader2 size={16} className="text-[#E7B900] animate-spin" />
+              <Loader2 size={16} className="text-[#ECD06F] animate-spin" />
             ) : engineStatus === 'CAMERA_BLOCKED' ? (
-              <VideoOff size={16} className="text-[#788178]" />
+              <VideoOff size={16} className="text-[#B4B8A5]" />
             ) : (
-              <AlertTriangle size={16} className="text-[#B94747]" />
+              <AlertTriangle size={16} className="text-[#DF6C4F]" />
             )}
           </button>
         </div>
@@ -366,7 +369,7 @@ export default function Sidebar({
         <div
           onClick={onCloseMobile}
           aria-hidden="true"
-          className="fixed inset-0 bg-[#171B18]/40 z-40 lg:hidden backdrop-blur-xs transition-opacity"
+          className="fixed inset-0 bg-[#1C1F16]/65 z-40 lg:hidden backdrop-blur-xs transition-opacity"
         />
       )}
 
@@ -374,6 +377,8 @@ export default function Sidebar({
       <div
         role={isMobileOpen ? 'dialog' : undefined}
         aria-modal={isMobileOpen || undefined}
+        aria-hidden={!isMobileOpen}
+        inert={!isMobileOpen ? true : undefined}
         aria-label={isMobileOpen ? 'Workspace navigation drawer' : undefined}
         className={`fixed top-0 bottom-0 left-0 z-50 w-[280px] transform transition-transform duration-200 ease-out lg:hidden ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'

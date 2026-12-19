@@ -46,9 +46,11 @@ export function PanelHeader({
       <div className="flex items-start gap-2.5 min-w-0">
         {icon && <span className="shrink-0 mt-0.5">{icon}</span>}
         <div className="min-w-0">
-          <h2 className="text-sm font-bold text-[#1D241E] leading-snug">{title}</h2>
+          <h2 className="text-sm font-bold text-[#F4F4ED] tracking-[-0.02em] leading-snug">
+            {title}
+          </h2>
           {subtitle && (
-            <p className="text-xs text-[#586258] mt-0.5 leading-relaxed">{subtitle}</p>
+            <p className="text-xs text-[#B4B8A5] mt-0.5 leading-relaxed">{subtitle}</p>
           )}
         </div>
       </div>

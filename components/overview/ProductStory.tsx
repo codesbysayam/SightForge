@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import Reveal from '../motion/Reveal';
+import DioramaStage from '../motion/DioramaStage';
 
 interface ProductStoryProps {
   onOpenLiveCameras: () => void;
@@ -76,14 +77,12 @@ export default function ProductStory({
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-7">
             <div className="space-y-4">
-              <div className="text-xs font-semibold tracking-[0.04em] text-[#A66E12]">
-                Workspace / Platform Overview
-              </div>
-              <h1 className="text-[32px] sm:text-[40px] font-extrabold tracking-[-0.035em] text-[#1D241E] leading-[1.06]">
+              <div className="sf-kicker">Workspace / Platform Overview</div>
+              <h1 className="text-[32px] sm:text-[42px] font-bold tracking-[-0.03em] text-[#F4F4ED] leading-[1.04]">
                 See. Track. Understand.
               </h1>
-              <p className="text-sm sm:text-[15px] text-[#586258] leading-relaxed max-w-xl">
-                A light-first computer vision operations console built for transparent,
+              <p className="text-sm sm:text-[15px] text-[#DDE1D2] leading-relaxed max-w-xl">
+                A precision computer vision operations console built for transparent,
                 verifiable person detection. Run browser-local COCO-SSD inference immediately
                 on your webcam or connect an optional FastAPI YOLOv8 backend for RTSP and
                 anatomical pose pipelines.
@@ -118,47 +117,49 @@ export default function ProductStory({
             </div>
           </div>
 
-          {/* Illustrative Scene Visual: Explicitly Labeled Static Sample */}
-          <div className="lg:col-span-6 relative bg-[#171B18] border-t lg:border-t-0 lg:border-l border-[#DCE1D9] min-h-[280px] flex flex-col">
-            <div className="relative flex-1 min-h-[240px] overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/assets/demo-workspace-frame.jpg"
-                alt="Illustrative sunlit warehouse floor showing two pedestrians for static detection testing"
-                className="w-full h-full object-cover"
-              />
-              <svg
-                viewBox="0 0 1280 720"
-                preserveAspectRatio="xMidYMid slice"
-                aria-hidden="true"
-                className="absolute inset-0 w-full h-full pointer-events-none"
-              >
-                <rect
-                  x="460"
-                  y="278"
-                  width="148"
-                  height="275"
-                  fill="rgba(57, 123, 80, 0.1)"
-                  stroke="#397B50"
-                  strokeWidth="3"
+          {/* Interactive Spatial Diorama Preview: Explicitly Labeled Static Sample */}
+          <div className="lg:col-span-6 p-4 sm:p-5 bg-[#282C20] border-t lg:border-t-0 lg:border-l border-[rgba(244,244,237,0.12)] flex flex-col justify-center">
+            <DioramaStage badge="DEMO / SAMPLE · Interactive Preview" className="h-full flex flex-col justify-between gap-3">
+              <div className="relative flex-1 min-h-[230px] rounded-[7.2px] overflow-hidden border border-[rgba(244,244,237,0.16)] bg-[#1C1F16]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/demo-workspace-frame.jpg"
+                  alt="Illustrative sunlit warehouse floor showing two pedestrians for static detection testing"
+                  className="absolute inset-0 w-full h-full object-cover"
                 />
-                <rect
-                  x="716"
-                  y="272"
-                  width="154"
-                  height="292"
-                  fill="rgba(57, 123, 80, 0.1)"
-                  stroke="#397B50"
-                  strokeWidth="3"
-                />
-              </svg>
-            </div>
-            <div className="px-5 py-3 bg-white border-t border-[#EAECE6] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#586258]">
-              <span>DEMO / SAMPLE · Illustrative preview, not live camera telemetry</span>
-              <span className="font-mono text-[#2A4E73] font-semibold">
-                Static demo · 1280 × 720
-              </span>
-            </div>
+                <svg
+                  viewBox="0 0 1280 720"
+                  preserveAspectRatio="xMidYMid slice"
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full pointer-events-none"
+                >
+                  <rect
+                    x="460"
+                    y="278"
+                    width="148"
+                    height="275"
+                    fill="rgba(210, 255, 0, 0.1)"
+                    stroke="#D2FF00"
+                    strokeWidth="3"
+                  />
+                  <rect
+                    x="716"
+                    y="272"
+                    width="154"
+                    height="292"
+                    fill="rgba(210, 255, 0, 0.1)"
+                    stroke="#D2FF00"
+                    strokeWidth="3"
+                  />
+                </svg>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#B4B8A5]">
+                <span>Illustrative preview, not live camera telemetry</span>
+                <span className="font-mono text-[#ECD06F] font-semibold">
+                  Static demo · 1280 × 720
+                </span>
+              </div>
+            </DioramaStage>
           </div>
         </div>
       </div>
@@ -167,15 +168,13 @@ export default function ProductStory({
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold text-[#1D241E] tracking-[-0.02em]">
-              Five-stage vision pipeline
-            </h2>
-            <p className="text-xs text-[#586258] mt-0.5">
+            <h2 className="sf-h2 text-lg">Five-stage vision pipeline</h2>
+            <p className="text-xs text-[#B4B8A5] mt-0.5">
               Every frame flows through explicit acquisition, detection, tracking, state
               validation, and live operator control.
             </p>
           </div>
-          <span className="text-xs font-mono text-[#788178]">Stages 01 to 05</span>
+          <span className="text-xs font-mono text-[#ECD06F]">Stages 01 to 05</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
@@ -183,22 +182,20 @@ export default function ProductStory({
             const Icon = scene.icon;
             return (
               <Reveal key={scene.index} delay={idx * 0.03} className="h-full">
-                <article className="h-full p-5 sf-panel flex flex-col justify-between gap-5">
+                <article className="h-full p-5 sf-panel sf-panel--interactive flex flex-col justify-between gap-5">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-mono font-bold text-[#A66E12]">
+                      <span className="font-mono font-bold text-[#ECD06F]">
                         {scene.index}. {scene.stage}
                       </span>
-                      <Icon size={15} className="text-[#788178]" />
+                      <Icon size={15} className="text-[#B4B8A5]" />
                     </div>
-                    <h3 className="text-sm font-bold text-[#1D241E] leading-snug">
-                      {scene.title}
-                    </h3>
-                    <p className="text-xs text-[#586258] leading-relaxed">
+                    <h3 className="sf-h3 text-sm leading-snug">{scene.title}</h3>
+                    <p className="text-xs text-[#DDE1D2] leading-relaxed">
                       {scene.summary}
                     </p>
                   </div>
-                  <div className="pt-3 border-t border-[#EAECE6] text-[11px] font-medium text-[#245736]">
+                  <div className="pt-3 border-t border-[rgba(244,244,237,0.1)] text-[11px] font-semibold text-[#D2FF00]">
                     {scene.outcome}
                   </div>
                 </article>

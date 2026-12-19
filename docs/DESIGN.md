@@ -1,39 +1,45 @@
-# SIGHTFORGE: Design System & Visual Specification
+# SIGHTFORGE: Design System & Visual Specification (Lando Norris × Bruno Simon)
 
-SIGHTFORGE implements a light-only, precision industrial computer-vision interface (`See. Track. Understand.`) designed for real-time edge inference and truthful operational observability.
-
----
-
-## 1. Color Architecture (60 / 30 / 10 Rule)
-
-- **60% Dominant Warm Off-White Canvas**: `--sf-canvas: #F6F7F3`
-- **30% Structural Surfaces & Hairline Borders**:
-  - Primary Surface: `--sf-surface: #FFFFFF`
-  - Soft / Secondary Surface: `--sf-surface-soft: #F0F2ED`
-  - Hover / Tertiary Surfaces: `--sf-surface-hover: #F3F5F0`, `--sf-surface-tertiary: #E6EAE2`
-  - Hairline Borders: `--sf-border: #DCE1D9`, `--sf-border-subtle: #EAECE6`, `--sf-border-strong: #C5CDC2`
-- **10% Purposeful Brand & Semantic Accents**:
-  - Primary Action Yellow: `--sf-yellow: #E7B900` (hover `#D4A900`, soft `#FFF8E3`, accessible ink `#211D0C`)
-  - Operational Green: `--sf-green: #397B50` (ink `#245736`, tint `#EDF6EF`)
-  - Alert Crimson / Pink: `--sf-danger: #B94747`, `--sf-pink: #C85F78` (ink `#8F2D46`, tint `#FFF0F2`)
-  - Technical Slate Blue: `--sf-blue: #426E9C` (ink `#2A4E73`, tint `#EDF3F9`)
-- **Optical Media Stage**: `--sf-video-stage: #171B18` is strictly scoped to the 16:9 optical video viewport inside light-framed cards.
-- **Light-Only**: `color-scheme: light` enforced globally; no dark mode toggle or dark page chrome.
+SIGHTFORGE pairs **Lando Norris’s motorsport graphite ground, vivid lime actions, tight display tracking, and crisp flat contrast** with **Bruno Simon’s playful diorama energy, coral/gold interactive accents, and spatial telemetry cues**—built transparently over real browser-local COCO-SSD inference (`See. Track. Understand.`).
 
 ---
 
-## 2. Typography & Tabular Precision
+## 1. Color Architecture
 
-- **Display & UI Sans**: `Plus Jakarta Sans` (`400`, `500`, `600`, `700`, `800`) via `next/font/google` (`--font-plus-jakarta`).
-- **Telemetry & Numeric Mono**: `JetBrains Mono` (`400`, `500`, `600`, `700`) via `next/font/google` (`--font-jetbrains-mono`), paired with `font-variant-numeric: tabular-nums` (`.sf-kpi`, `.sf-kpi-lg`) for frame IDs, latency ms, FPS, confidence scores, and coordinates.
-- **Hierarchy Scale**: `.sf-display`, `.sf-h1`, `.sf-h2`, `.sf-h3`, `.sf-kicker`, `.sf-body`, `.sf-caption`, `.sf-micro` with `text-wrap: balance` on display and section headings.
+- **Primary Canvas / Ground**: Graphite `--sf-canvas` / `--ln-bg` (`#282C20`)
+- **Structural Surfaces**:
+  - Raised Surface (`--sf-surface` / `--ln-surface-raised`): `#323728`
+  - Recessed Soft Surface (`--sf-surface-soft`): `#2F3426`
+  - Hover / Tertiary Surface: `#3A402E` / `#414834`
+  - Optical Media Stage (`--sf-video-stage`): `#1C1F16`
+- **Typography & Ink Hierarchy**:
+  - Primary Ink (`--sf-ink` / `--ln-ink`): Warm Mist `#F4F4ED`
+  - Secondary Ink (`--sf-ink-secondary` / `--ln-ink-variant`): Silver `#DDE1D2`
+  - Muted Metadata (`--sf-ink-muted` / `--ln-ink-muted`): Muted Lime `#B4B8A5`
+  - Subtle Large Accent Only (`--sf-ink-subtle`): Slate `#535450` (never small body text)
+- **Hairline Borders**:
+  - Subtle: `rgba(244, 244, 237, 0.10)`
+  - Default: `rgba(244, 244, 237, 0.16)`
+  - Strong: `rgba(244, 244, 237, 0.28)`
+- **High-Voltage & Diorama Accents**:
+  - Primary CTA Accent: Vivid Lime `#D2FF00` (hover `#BFEA1A`, ink `#282C20`)
+  - Secondary Lime Accent: `#B2C73A`
+  - Playful Interactive / Spatial Accents: Terracotta Coral `#DF6C4F`, Warm Gold `#ECD06F`
 
 ---
 
-## 3. Adaptive Shell & Operational Pages
+## 2. Typography, Radii & Motion
 
-- **Top Navigation Bar (64px mobile/tablet, 72px desktop)**: Custom optical focus-frame SVG mark (`SightforgeMark`), active workspace breadcrumb & station switcher, honest runtime telemetry (`Stream status`, conditional `Visible tracks` & `Inference time`), Engine health trigger, contextual quick action, and Operator Session menu.
-- **Desktop Sidebar (`lg+`)**: Collapsible rail (`256px` expanded / `76px` icon rail) covering 8 operational views (`Platform Overview`, `Live Cameras`, `Fleet Grid`, `Activity Log`, `CV Analytics`, `Zones & Alerts`, `System Settings`, `Edge Engine`) anchored by a live `EngineStatusPanel`.
-- **Tablet Navigation (`md` 768px-1023px)**: Compact `76px` icon rail preserving maximum viewport width, paired with an accessible slide-out full drawer when expanded from the top bar.
-- **Mobile Navigation Drawer (`<768px`)**: Slide-out drawer (`280px`) with Escape-key dismissal, backdrop click dismissal, all 8 views, and runtime engine summary without exceeding the 15% sticky viewport budget.
-- **Accessibility & Motion**: Zero horizontal overflow, `2px solid #E7B900` focus-visible rings, touch targets `>= 40px` (`44px` on mobile), explicit text + icon state pairing, and full `prefers-reduced-motion` support.
+- **Display & UI Stack**: `'Brier'`, `'Mona Sans Variable'`, bundled `Plus Jakarta Sans` (`--font-plus-jakarta`) with clean system sans fallbacks.
+- **Telemetry & Tabular Mono**: Bundled `JetBrains Mono` (`--font-jetbrains-mono`) + `font-variant-numeric: tabular-nums` on every counter, latency ms, FPS, frame ID, coordinate, and confidence percentage.
+- **Display Tracking**: `-0.03em` (`display` / `h1`), `-0.036em` (`h2`), `-0.028em` (`h3`).
+- **Signature Radii**: `7.2px` (`--radius-sm` for buttons, inputs, badges) and `9.87px` (`--radius-md` for panels, cards, stages).
+- **Depth & Motion**: Flat contrast-driven surfaces; snappy `cubic-bezier(0.65, 0.05, 0, 1)` transitions, `750ms` ambient timing, `DioramaStage` subtle perspective tilt, and strict `prefers-reduced-motion: reduce` opt-out.
+
+---
+
+## 3. Adaptive Shell & Architectural Invariants
+
+- **Keep-Alive Live Cameras**: `LiveCamerasPage` stays mounted (`hidden` when on another tab) inside `AppLayout` so webcam streams, `useCVFrame` monotonic frame state, per-camera `GreedyIoUTracker`, and session telemetry persist across navigation.
+- **Single Source of Truth**: Threshold controls (`CVControlPanel`, `CameraStream`) read/write `confidenceThreshold` and `iouThreshold` exclusively via `CVSettingsContext`.
+- **Truthful Telemetry**: Zero fabricated detections, pose keypoints, or synthetic charts. Static demo previews are explicitly distinguished from live hardware camera streams.

@@ -224,7 +224,7 @@ export default function AppLayout() {
 
   return (
     <CVSettingsProvider>
-      <div className="flex flex-col min-h-screen bg-[#F6F7F3] text-[#1D241E]">
+      <div className="flex flex-col min-h-screen bg-[#282C20] text-[#F4F4ED]">
         <Header
           currentTab={currentTab}
           activeCameraCount={headerMetrics.activeCameraCount}
@@ -259,7 +259,7 @@ export default function AppLayout() {
             {/* Non-sticky mobile workspace strip for instant 1-tap switching across all 8 views without sticky chrome bloat */}
             <nav
               aria-label="Mobile quick workspace views"
-              className="md:hidden -mx-1 mb-5 pb-1 flex items-center gap-1.5 overflow-x-auto custom-scroll"
+              className="md:hidden -mx-1 mb-5 pb-2 flex items-center gap-1.5 overflow-x-auto custom-scroll"
             >
               {FLAT_NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
@@ -270,13 +270,13 @@ export default function AppLayout() {
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => setCurrentTab(item.id)}
-                    className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[10px] text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${
+                    className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[7.2px] text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${
                       isActive
-                        ? 'bg-[#FFF8E3] border-[#E7B900]/55 text-[#1D241E] font-semibold'
-                        : 'bg-white border-[#DCE1D9] text-[#586258] hover:text-[#1D241E]'
+                        ? 'bg-[#D2FF00] border-[#D2FF00] text-[#282C20] font-bold'
+                        : 'bg-[#323728] border-[rgba(244,244,237,0.16)] text-[#DDE1D2] hover:text-[#F4F4ED] font-medium'
                     }`}
                   >
-                    <Icon size={14} className={isActive ? 'text-[#211D0C]' : 'text-[#788178]'} />
+                    <Icon size={14} className={isActive ? 'text-[#282C20]' : 'text-[#B4B8A5]'} />
                     <span>{item.shortLabel}</span>
                   </button>
                 );
@@ -289,6 +289,7 @@ export default function AppLayout() {
                 selectedCameraId={selectedCameraId}
                 onSelectCameraId={setSelectedCameraId}
                 onCamerasChange={setCameras}
+                sessionEvents={events}
                 onEventLogged={handleEventLogged}
                 onTelemetrySample={handleTelemetrySample}
                 onWebcamStateChange={setWebcamState}

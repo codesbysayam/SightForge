@@ -57,7 +57,7 @@ export default function OverviewPage({
       {/* Live Workspace Health Strip */}
       <section
         aria-label="Live workspace health"
-        className="sf-panel grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x-0 sm:divide-x divide-[#EAECE6] overflow-hidden"
+        className="sf-panel sf-kpi-strip overflow-hidden"
       >
         <MetricCard
           label="Live camera streams"
@@ -81,7 +81,7 @@ export default function OverviewPage({
           label="Inference duration"
           value={hasValidInference && liveLatencyMs > 0 ? `${liveLatencyMs} ms` : 'Not measured'}
           caption={engineLabel}
-          valueTone={hasValidInference && liveLatencyMs > 0 ? 'blue' : 'default'}
+          valueTone={hasValidInference && liveLatencyMs > 0 ? 'warning' : 'default'}
         />
 
         <MetricCard
@@ -119,22 +119,22 @@ export default function OverviewPage({
         <section className="lg:col-span-7 sf-panel overflow-hidden">
           <div className="sf-panel__header">
             <div>
-              <h2 className="text-sm font-bold text-[#1D241E]">Configured video sources</h2>
-              <p className="text-xs text-[#586258] mt-0.5">
+              <h2 className="text-sm font-bold text-[#F4F4ED]">Configured video sources</h2>
+              <p className="text-xs text-[#B4B8A5] mt-0.5">
                 Jump directly into any source in Live Cameras
               </p>
             </div>
             <button
               type="button"
               onClick={onOpenLiveCameras}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D241E] hover:text-[#A66E12] cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#D2FF00] hover:text-[#BFEA1A] cursor-pointer"
             >
               <span>Open studio</span>
               <ArrowUpRight size={14} />
             </button>
           </div>
 
-          <div className="divide-y divide-[#EAECE6]">
+          <div className="divide-y divide-[rgba(244,244,237,0.1)]">
             {cameras.map((cam) => {
               const isWebcam = cam.source_type === 'hardware_webcam';
               const isDemo = cam.source_type === 'demo_image';
@@ -161,18 +161,20 @@ export default function OverviewPage({
               return (
                 <div
                   key={cam.id}
-                  className="px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F6F7F3] transition-colors"
+                  className="px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#3A402E] transition-colors"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-[#1D241E] truncate">
+                    <div className="text-sm font-semibold text-[#F4F4ED] truncate">
                       {cam.name}
                     </div>
-                    <div className="text-xs text-[#586258] mt-0.5 flex flex-wrap items-center gap-2">
+                    <div className="text-xs text-[#B4B8A5] mt-0.5 flex flex-wrap items-center gap-2">
                       <span>{cam.location}</span>
-                      <span aria-hidden="true" className="text-[#C5CDC2]">
+                      <span aria-hidden="true" className="text-[rgba(244,244,237,0.28)]">
                         ·
                       </span>
-                      <span className="font-mono tabular-nums">{cam.resolution}</span>
+                      <span className="font-mono tabular-nums text-[#DDE1D2]">
+                        {cam.resolution}
+                      </span>
                     </div>
                   </div>
 
@@ -181,7 +183,7 @@ export default function OverviewPage({
                     <button
                       type="button"
                       onClick={() => onInspectCamera(cam.id)}
-                      className="sf-button sf-button--secondary min-h-[34px] py-1.5 px-3 text-xs"
+                      className="sf-button sf-button--secondary min-h-[36px] py-1.5 px-3 text-xs"
                     >
                       <span>Inspect</span>
                       <ArrowUpRight size={13} />
@@ -197,43 +199,43 @@ export default function OverviewPage({
           <section className="sf-panel overflow-hidden">
             <div className="sf-panel__header">
               <div className="flex items-center gap-2">
-                <Activity size={15} className="text-[#397B50]" />
-                <h2 className="text-sm font-bold text-[#1D241E]">Recent session activity</h2>
+                <Activity size={15} className="text-[#D2FF00]" />
+                <h2 className="text-sm font-bold text-[#F4F4ED]">Recent session activity</h2>
               </div>
               <button
                 type="button"
                 onClick={onOpenActivityLog}
-                className="text-xs font-semibold text-[#586258] hover:text-[#1D241E] cursor-pointer"
+                className="text-xs font-semibold text-[#DDE1D2] hover:text-[#D2FF00] cursor-pointer"
               >
                 View all
               </button>
             </div>
 
             {recentEvents.length > 0 ? (
-              <div className="divide-y divide-[#EAECE6] text-xs">
+              <div className="divide-y divide-[rgba(244,244,237,0.1)] text-xs">
                 {recentEvents.slice(0, 4).map((evt) => (
                   <div
                     key={evt.id}
                     className="px-5 py-3 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <span className="font-semibold text-[#245736]">{evt.className}</span>
-                      <span className="text-[#788178]"> · Track #{evt.trackId}</span>
-                      <div className="text-[11px] text-[#586258] truncate mt-0.5">
+                      <span className="font-semibold text-[#D2FF00]">{evt.className}</span>
+                      <span className="text-[#B4B8A5]"> · Track #{evt.trackId}</span>
+                      <div className="text-[11px] text-[#DDE1D2] truncate mt-0.5">
                         {evt.cameraName}
                       </div>
                     </div>
                     <div className="text-right font-mono tabular-nums text-[11px] shrink-0">
-                      <div className="font-semibold text-[#1D241E]">
+                      <div className="font-semibold text-[#F4F4ED]">
                         {Math.round(evt.confidence * 100)}%
                       </div>
-                      <div className="text-[#788178]">{evt.timestamp}</div>
+                      <div className="text-[#B4B8A5]">{evt.timestamp}</div>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="px-5 py-7 text-center text-xs text-[#788178] leading-relaxed">
+              <div className="px-5 py-7 text-center text-xs text-[#B4B8A5] leading-relaxed">
                 No verified detections logged in this session yet. Launch Live Cameras to run
                 real inference.
               </div>
@@ -241,31 +243,33 @@ export default function OverviewPage({
           </section>
 
           <section className="sf-panel p-5 space-y-3">
-            <h2 className="text-xs font-semibold text-[#788178]">Quick actions</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-[#B4B8A5]">
+              Quick actions
+            </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <button
                 type="button"
                 onClick={onOpenLiveCameras}
-                className="flex flex-col items-start gap-2 p-3 rounded-[10px] bg-[#F6F7F3] hover:bg-[#FFF8E3] border border-[#DCE1D9] transition-colors text-left cursor-pointer"
+                className="flex flex-col items-start justify-between gap-2 min-h-[76px] p-3.5 rounded-[7.2px] bg-[#282C20] hover:bg-[#3A402E] hover:border-[#D2FF00]/65 border border-[rgba(244,244,237,0.16)] transition-colors text-left cursor-pointer"
               >
-                <Camera size={16} className="text-[#A66E12]" />
-                <span className="text-xs font-semibold text-[#1D241E]">Start camera</span>
+                <Camera size={16} className="text-[#D2FF00]" />
+                <span className="text-xs font-semibold text-[#F4F4ED]">Start camera</span>
               </button>
               <button
                 type="button"
                 onClick={onOpenEdgeEngine}
-                className="flex flex-col items-start gap-2 p-3 rounded-[10px] bg-[#F6F7F3] hover:bg-[#F0F2ED] border border-[#DCE1D9] transition-colors text-left cursor-pointer"
+                className="flex flex-col items-start justify-between gap-2 min-h-[76px] p-3.5 rounded-[7.2px] bg-[#282C20] hover:bg-[#3A402E] hover:border-[#ECD06F]/65 border border-[rgba(244,244,237,0.16)] transition-colors text-left cursor-pointer"
               >
-                <Cpu size={16} className="text-[#2A4E73]" />
-                <span className="text-xs font-semibold text-[#1D241E]">Edge diagnostics</span>
+                <Cpu size={16} className="text-[#ECD06F]" />
+                <span className="text-xs font-semibold text-[#F4F4ED]">Edge diagnostics</span>
               </button>
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="flex flex-col items-start gap-2 p-3 rounded-[10px] bg-[#F6F7F3] hover:bg-[#F0F2ED] border border-[#DCE1D9] transition-colors text-left cursor-pointer"
+                className="flex flex-col items-start justify-between gap-2 min-h-[76px] p-3.5 rounded-[7.2px] bg-[#282C20] hover:bg-[#3A402E] hover:border-[#DF6C4F]/65 border border-[rgba(244,244,237,0.16)] transition-colors text-left cursor-pointer"
               >
-                <SlidersHorizontal size={16} className="text-[#245736]" />
-                <span className="text-xs font-semibold text-[#1D241E]">Thresholds</span>
+                <SlidersHorizontal size={16} className="text-[#DF6C4F]" />
+                <span className="text-xs font-semibold text-[#F4F4ED]">Thresholds</span>
               </button>
             </div>
           </section>
@@ -276,10 +280,10 @@ export default function OverviewPage({
       <section aria-label="Deployment mode comparison" className="sf-panel overflow-hidden">
         <div className="sf-panel__header">
           <div>
-            <h2 className="text-sm font-bold text-[#1D241E]">
+            <h2 className="text-sm font-bold text-[#F4F4ED]">
               Browser-local inference vs. optional Python backend
             </h2>
-            <p className="text-xs text-[#586258] mt-0.5">
+            <p className="text-xs text-[#B4B8A5] mt-0.5">
               Clear separation between built-in client execution and self-hosted server
               pipelines.
             </p>
@@ -289,37 +293,51 @@ export default function OverviewPage({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[#EAECE6] bg-[#F6F7F3] text-[#586258]">
+              <tr className="border-b border-[rgba(244,244,237,0.12)] bg-[#2F3426] text-[#B4B8A5]">
                 <th className="py-3 px-5 font-semibold">Capability</th>
                 <th className="py-3 px-5 font-semibold">Browser-Local Edge (Default)</th>
                 <th className="py-3 px-5 font-semibold">Optional FastAPI + AI Backend</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EAECE6] text-[#1D241E]">
+            <tbody className="divide-y divide-[rgba(244,244,237,0.1)] text-[#F4F4ED]">
               <tr>
                 <td className="py-3 px-5 font-semibold">Detection model</td>
-                <td className="py-3 px-5">TensorFlow.js COCO-SSD (lite_mobilenet_v2)</td>
-                <td className="py-3 px-5">Ultralytics YOLOv8 (yolov8n.pt / custom weights)</td>
+                <td className="py-3 px-5 text-[#DDE1D2]">
+                  TensorFlow.js COCO-SSD (lite_mobilenet_v2)
+                </td>
+                <td className="py-3 px-5 text-[#DDE1D2]">
+                  Ultralytics YOLOv8 (yolov8n.pt / custom weights)
+                </td>
               </tr>
               <tr>
                 <td className="py-3 px-5 font-semibold">Multi-object tracker</td>
-                <td className="py-3 px-5">Per-camera Greedy IoU Tracker (client-side)</td>
-                <td className="py-3 px-5">Ultralytics ByteTrack MOT (server-side)</td>
+                <td className="py-3 px-5 text-[#DDE1D2]">
+                  Per-camera Greedy IoU Tracker (client-side)
+                </td>
+                <td className="py-3 px-5 text-[#DDE1D2]">
+                  Ultralytics ByteTrack MOT (server-side)
+                </td>
               </tr>
               <tr>
                 <td className="py-3 px-5 font-semibold">Pose keypoints</td>
-                <td className="py-3 px-5 text-[#788178]">Not available (never fabricated)</td>
-                <td className="py-3 px-5">YOLOv8-Pose (17 anatomical keypoints)</td>
+                <td className="py-3 px-5 text-[#B4B8A5]">Not available (never fabricated)</td>
+                <td className="py-3 px-5 text-[#DDE1D2]">
+                  YOLOv8-Pose (17 anatomical keypoints)
+                </td>
               </tr>
               <tr>
                 <td className="py-3 px-5 font-semibold">Video sources</td>
-                <td className="py-3 px-5">Local browser webcam + static demo image</td>
-                <td className="py-3 px-5">Multi-channel RTSP / RTSPS ingestion</td>
+                <td className="py-3 px-5 text-[#DDE1D2]">
+                  Local browser webcam + static demo image
+                </td>
+                <td className="py-3 px-5 text-[#DDE1D2]">Multi-channel RTSP / RTSPS ingestion</td>
               </tr>
               <tr>
                 <td className="py-3 px-5 font-semibold">API keys required</td>
-                <td className="py-3 px-5 text-[#245736] font-semibold">None</td>
-                <td className="py-3 px-5">Self-hosted BACKEND_URL configuration</td>
+                <td className="py-3 px-5 text-[#D2FF00] font-semibold">None</td>
+                <td className="py-3 px-5 text-[#DDE1D2]">
+                  Self-hosted BACKEND_URL configuration
+                </td>
               </tr>
             </tbody>
           </table>
