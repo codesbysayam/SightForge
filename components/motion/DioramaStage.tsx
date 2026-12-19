@@ -1,69 +1,37 @@
 'use client';
 
-import React, { useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import React from 'react';
 
-export interface DioramaStageProps {
+interface DioramaStageProps {
   children: React.ReactNode;
   badge?: string;
   className?: string;
 }
 
-const SNAPPY_EASE: [number, number, number, number] = [0.65, 0.05, 0, 1];
-
-export function DioramaStage({
+/**
+ * Lightweight GPU-only preview frame container.
+ * Uses pure CSS hover elevation instead of per-pixel mouse-tracking state loops.
+ */
+export default function DioramaStage({
   children,
-  badge = 'Live Telemetry',
+  badge = 'Interactive Preview',
   className = '',
 }: DioramaStageProps) {
-  const prefersReducedMotion = useReducedMotion();
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
-
-  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rx: -y * 4, ry: x * 4 });
-  };
-
   return (
-    <motion.div
-      onMouseMove={handleMove}
-      onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
-      animate={
-        prefersReducedMotion
-          ? undefined
-          : {
-              rotateX: tilt.rx,
-              rotateY: tilt.ry,
-            }
-      }
-      whileHover={prefersReducedMotion ? undefined : { y: -4 }}
-      transition={{ duration: 0.25, ease: SNAPPY_EASE }}
-      style={
-        prefersReducedMotion
-          ? undefined
-          : {
-              transformStyle: 'preserve-3d',
-              transformPerspective: 900,
-            }
-      }
-      className={`relative rounded-[9.87px] bg-[#323728] border border-[rgba(244,244,237,0.16)] p-4 sm:p-5 overflow-hidden ${className}`.trim()}
+    <div
+      className={`group relative rounded-[12px] bg-[#171E2C] border border-[rgba(226,232,240,0.14)] p-4 sm:p-5 transition-transform duration-200 ease-out hover:-translate-y-0.5 ${className}`}
     >
-      {badge && (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7.2px] bg-[#DF6C4F]/20 border border-[#DF6C4F]/45 text-[11px] font-semibold text-[#F4F4ED] mb-3 tracking-[0.02em]">
-          <span
-            aria-hidden="true"
-            className="w-1.5 h-1.5 rounded-full bg-[#ECD06F] shrink-0"
-          />
-          <span>{badge}</span>
+      <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[rgba(226,232,240,0.1)]">
+        <span className="inline-flex items-center gap-2 text-[11px] font-mono font-semibold tracking-[0.04em] uppercase text-[#F59E0B]">
+          <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
+          {badge}
         </span>
-      )}
+        <span className="text-[11px] font-mono text-[#94A3B8]">
+          16:9 Optical Stage
+        </span>
+      </div>
+
       {children}
-    </motion.div>
+    </div>
   );
 }
-
-export default DioramaStage;

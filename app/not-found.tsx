@@ -1,27 +1,30 @@
+import React from 'react';
 import Link from 'next/link';
+import { ArrowLeft, Compass } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-6 bg-[#282C20] text-[#F4F4ED]">
-      <div className="max-w-md w-full bg-[#323728] border border-[rgba(244,244,237,0.16)] rounded-[9.87px] p-8 text-center space-y-5">
-        <div className="w-12 h-12 rounded-[7.2px] bg-[#ECD06F]/16 border border-[#ECD06F]/45 text-[#ECD06F] flex items-center justify-center mx-auto font-mono font-bold text-base">
-          404
+    <div className="min-h-screen bg-[#0F141E] text-[#F8FAFC] font-sans flex items-center justify-center p-6">
+      <div className="w-full max-w-md rounded-[12px] bg-[#171E2C] border border-[rgba(226,232,240,0.14)] p-6 text-center space-y-4 shadow-[0_10px_28px_-12px_rgba(2,6,23,0.55)]">
+        <div className="mx-auto w-11 h-11 rounded-[8px] bg-[#1E2738] border border-[rgba(226,232,240,0.16)] flex items-center justify-center text-[#38BDF8]">
+          <Compass size={20} />
         </div>
-        <div className="space-y-2">
-          <h1 className="text-2xl font-bold tracking-[-0.03em] text-[#F4F4ED]">
-            Workspace View Not Found
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.06em] text-[#94A3B8]">
+            Route 404
+          </div>
+          <h1 className="text-lg font-bold text-[#F8FAFC] tracking-[-0.02em]">
+            Page not found
           </h1>
-          <p className="text-sm text-[#DDE1D2] leading-relaxed">
-            The requested camera channel, telemetry route, or workspace page does not exist or
-            has moved.
+          <p className="text-xs text-[#CBD5E1] leading-relaxed">
+            The requested SIGHTFORGE route does not exist. Return to the main monitoring workspace.
           </p>
         </div>
-        <div className="pt-2">
-          <Link href="/" className="sf-btn-primary">
-            Return to Live Cameras
-          </Link>
-        </div>
+        <Link href="/" className="sf-button sf-button--primary">
+          <ArrowLeft size={14} />
+          <span>Return to workspace</span>
+        </Link>
       </div>
-    </main>
+    </div>
   );
 }

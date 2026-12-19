@@ -150,11 +150,11 @@ export default function ActivityLogPage({
             onClick={() => setSortDir((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
             className="min-h-[40px]"
           >
-            <ArrowUpDown size={13} className="text-[#B4B8A5]" />
+            <ArrowUpDown size={13} className="text-[#94A3B8]" />
             <span>{sortDir === 'newest' ? 'Newest first' : 'Oldest first'}</span>
           </Button>
 
-          <span className="font-mono tabular-nums text-[#B4B8A5] whitespace-nowrap pl-1">
+          <span className="font-mono tabular-nums text-[#94A3B8] whitespace-nowrap pl-1">
             {filteredEvents.length} {filteredEvents.length === 1 ? 'entry' : 'entries'}
           </span>
         </div>
@@ -166,7 +166,7 @@ export default function ActivityLogPage({
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-[rgba(244,244,237,0.12)] bg-[#2F3426] text-[#B4B8A5]">
+                  <tr className="border-b border-[rgba(226,232,240,0.1)] bg-[#131925] text-[#94A3B8]">
                     <th className="py-3.5 px-5 font-semibold">Timestamp</th>
                     <th className="py-3.5 px-5 font-semibold">Source camera</th>
                     <th className="py-3.5 px-5 font-semibold">Event type</th>
@@ -175,18 +175,18 @@ export default function ActivityLogPage({
                     <th className="py-3.5 px-5 font-semibold text-right">Confidence</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[rgba(244,244,237,0.1)] text-[#F4F4ED]">
+                <tbody className="divide-y divide-[rgba(226,232,240,0.08)] text-[#F8FAFC]">
                   {filteredEvents.map((evt) => (
                     <tr
                       key={evt.id}
-                      className="hover:bg-[#3A402E] transition-colors"
+                      className="hover:bg-[#1E2738] transition-colors"
                     >
-                      <td className="py-3.5 px-5 font-mono tabular-nums text-[#DDE1D2] whitespace-nowrap">
+                      <td className="py-3.5 px-5 font-mono tabular-nums text-[#CBD5E1] whitespace-nowrap">
                         {evt.timestamp}
                       </td>
                       <td className="py-3.5 px-5 font-medium">{evt.cameraName}</td>
-                      <td className="py-3.5 px-5 text-[#B4B8A5]">Session entry</td>
-                      <td className="py-3.5 px-5 font-semibold text-[#D2FF00]">
+                      <td className="py-3.5 px-5 text-[#94A3B8]">Session entry</td>
+                      <td className="py-3.5 px-5 font-semibold text-[#38BDF8]">
                         {evt.className}
                       </td>
                       <td className="py-3.5 px-5 font-mono tabular-nums">#{evt.trackId}</td>
@@ -199,18 +199,18 @@ export default function ActivityLogPage({
               </table>
             </div>
 
-            <div className="md:hidden divide-y divide-[rgba(244,244,237,0.1)]">
+            <div className="md:hidden divide-y divide-[rgba(226,232,240,0.08)]">
               {filteredEvents.map((evt) => (
                 <div key={evt.id} className="p-4 space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#D2FF00]">
+                    <span className="font-semibold text-[#38BDF8]">
                       {evt.className} · Track #{evt.trackId}
                     </span>
-                    <span className="font-mono tabular-nums font-bold text-[#F4F4ED]">
+                    <span className="font-mono tabular-nums font-bold text-[#F8FAFC]">
                       {Math.round(evt.confidence * 100)}%
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-[#B4B8A5]">
+                  <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
                     <span className="truncate">{evt.cameraName}</span>
                     <span className="font-mono tabular-nums shrink-0">{evt.timestamp}</span>
                   </div>

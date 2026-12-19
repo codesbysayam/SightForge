@@ -25,7 +25,7 @@ export function TextField({
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-xs font-semibold text-[#F4F4ED]"
+          className="block text-xs font-semibold text-[#F8FAFC]"
         >
           {label}
         </label>
@@ -33,13 +33,13 @@ export function TextField({
       <input
         id={inputId}
         aria-invalid={error ? true : undefined}
-        className={`sf-input ${error ? 'border-[#DF6C4F] focus:border-[#DF6C4F]' : ''} ${className}`.trim()}
+        className={`sf-input ${error ? 'border-[#F43F5E] focus:border-[#F43F5E]' : ''} ${className}`.trim()}
         {...rest}
       />
       {error ? (
-        <p className="text-[11px] font-medium text-[#FF9B82]">{error}</p>
+        <p className="text-[11px] font-medium text-[#FDA4AF]">{error}</p>
       ) : hint ? (
-        <p className="text-[11px] text-[#B4B8A5]">{hint}</p>
+        <p className="text-[11px] text-[#94A3B8]">{hint}</p>
       ) : null}
     </div>
   );
@@ -67,7 +67,7 @@ export function SelectField({
       {label && (
         <label
           htmlFor={selectId}
-          className="block text-xs font-semibold text-[#F4F4ED]"
+          className="block text-xs font-semibold text-[#F8FAFC]"
         >
           {label}
         </label>
@@ -79,7 +79,7 @@ export function SelectField({
       >
         {children}
       </select>
-      {hint && <p className="text-[11px] text-[#B4B8A5]">{hint}</p>}
+      {hint && <p className="text-[11px] text-[#94A3B8]">{hint}</p>}
     </div>
   );
 }

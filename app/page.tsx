@@ -1,13 +1,13 @@
 import React from 'react';
 import AppLayout from '../components/AppLayout';
-import { ErrorBoundary } from '../components/ErrorBoundary';
+import ErrorBoundary from '../components/ErrorBoundary';
 
-export default function Page() {
+export default function Home() {
   return (
-    <div className="min-h-screen antialiased bg-[#282C20] text-[#F4F4ED]">
-      <ErrorBoundary fallbackTitle="SIGHTFORGE Workspace Error">
+    <main className="min-h-screen bg-[#0F141E] text-[#F8FAFC] font-sans">
+      <ErrorBoundary>
         <AppLayout />
       </ErrorBoundary>
-    </div>
+    </main>
   );
 }

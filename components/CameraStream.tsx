@@ -52,13 +52,13 @@ import { downloadActivityEventsCsv } from '../utils/csvExport';
 import type { TelemetrySample } from './pages/AnalyticsPage';
 
 export const CLASS_COLORS: Record<string, string> = {
-  Person: '#B2C73A',
-  Car: '#93C5FD',
-  Truck: '#ECD06F',
-  Forklift: '#D2FF00',
-  Briefcase: '#DDE1D2',
-  Backpack: '#B2C73A',
-  Box: '#DF6C4F',
+  Person: '#38BDF8',
+  Car: '#60A5FA',
+  Truck: '#F59E0B',
+  Forklift: '#3B82F6',
+  Briefcase: '#CBD5E1',
+  Backpack: '#818CF8',
+  Box: '#F43F5E',
 };
 
 export type CameraSourceType = 'hardware_webcam' | 'demo_image' | 'rtsp_pending';
@@ -823,14 +823,14 @@ export default function CameraStream({
         }
       />
 
-      {/* Balanced Source Rail + Graphite-Framed Video Card */}
+      {/* Balanced Source Rail + Slate Video Card */}
       <div className="sf-camera-layout">
         {/* Left Source Rail */}
         <aside aria-label="Video sources" className="sf-panel overflow-hidden">
           <div className="sf-panel__header">
             <div>
-              <h2 className="text-sm font-bold text-[#F4F4ED]">Video sources</h2>
-              <p className="text-[11px] text-[#B4B8A5] mt-0.5">
+              <h2 className="text-sm font-bold text-[#F8FAFC]">Video sources</h2>
+              <p className="text-[11px] text-[#94A3B8] mt-0.5">
                 {cameras.length} browser-local sources
               </p>
             </div>
@@ -900,18 +900,18 @@ export default function CameraStream({
                     key={cam.id}
                     type="button"
                     onClick={() => handleSelectCamera(cam)}
-                    className={`w-full text-left p-3.5 rounded-[7.2px] border transition-colors duration-150 cursor-pointer select-none ${
+                    className={`w-full text-left p-3.5 rounded-[8px] border transition-colors duration-150 cursor-pointer select-none ${
                       isSelected
-                        ? 'border-[#D2FF00] bg-[#D2FF00]/10'
-                        : 'border-[rgba(244,244,237,0.14)] bg-[#282C20] hover:border-[rgba(244,244,237,0.28)] hover:bg-[#3A402E]'
+                        ? 'border-[#3B82F6] bg-[#3B82F6]/12'
+                        : 'border-[rgba(226,232,240,0.14)] bg-[#131925] hover:border-[rgba(226,232,240,0.26)] hover:bg-[#1E2738]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="font-semibold text-[13px] text-[#F4F4ED] truncate">
+                        <div className="font-semibold text-[13px] text-[#F8FAFC] truncate">
                           {cam.name}
                         </div>
-                        <div className="text-[11px] text-[#DDE1D2] mt-0.5 truncate">
+                        <div className="text-[11px] text-[#CBD5E1] mt-0.5 truncate">
                           {cam.location}
                         </div>
                       </div>
@@ -919,26 +919,26 @@ export default function CameraStream({
                       <StatusBadge label={badgeLabel} tone={badgeTone} />
                     </div>
 
-                    <div className="mt-3 pt-2.5 border-t border-[rgba(244,244,237,0.1)] grid grid-cols-3 gap-2 text-[11px]">
+                    <div className="mt-3 pt-2.5 border-t border-[rgba(226,232,240,0.08)] grid grid-cols-3 gap-2 text-[11px]">
                       <div className="min-w-0">
-                        <div className="text-[10px] text-[#B4B8A5]">Resolution</div>
-                        <div className="font-mono tabular-nums text-[#F4F4ED] truncate mt-0.5">
+                        <div className="text-[10px] text-[#94A3B8]">Resolution</div>
+                        <div className="font-mono tabular-nums text-[#F8FAFC] truncate mt-0.5">
                           {cardResolution}
                         </div>
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[10px] text-[#B4B8A5]">Feed state</div>
-                        <div className="font-mono tabular-nums text-[#DDE1D2] truncate mt-0.5">
+                        <div className="text-[10px] text-[#94A3B8]">Feed state</div>
+                        <div className="font-mono tabular-nums text-[#CBD5E1] truncate mt-0.5">
                           {cardTimestamp}
                         </div>
                       </div>
                       <div className="min-w-0 text-right">
-                        <div className="text-[10px] text-[#B4B8A5]">Visible</div>
+                        <div className="text-[10px] text-[#94A3B8]">Visible</div>
                         <div
                           className={`font-mono tabular-nums font-semibold truncate mt-0.5 ${
                             isSelected && isInferenceActive && hasValidInference
-                              ? 'text-[#D2FF00]'
-                              : 'text-[#DDE1D2]'
+                              ? 'text-[#38BDF8]'
+                              : 'text-[#CBD5E1]'
                           }`}
                         >
                           {cardVisibleReadout}
@@ -950,13 +950,13 @@ export default function CameraStream({
               })}
 
               {filteredCameras.length === 0 && (
-                <div className="py-6 text-center text-xs text-[#B4B8A5]">
+                <div className="py-6 text-center text-xs text-[#94A3B8]">
                   No video sources match &ldquo;{cameraSearch}&rdquo;.
                 </div>
               )}
             </div>
 
-            <div className="pt-3 border-t border-[rgba(244,244,237,0.1)] text-[11px] text-[#B4B8A5] leading-relaxed">
+            <div className="pt-3 border-t border-[rgba(226,232,240,0.08)] text-[11px] text-[#94A3B8] leading-relaxed">
               Browser-local mode supports hardware webcams and the static demo image. RTSP
               network streams require an optional FastAPI backend gateway.
             </div>
@@ -979,27 +979,27 @@ export default function CameraStream({
             />
           )}
 
-          {/* Unified Graphite Video Card */}
+          {/* Unified Slate Video Card */}
           <div
             className={
               isFullScreen
-                ? 'fixed inset-0 z-50 bg-[#282C20] flex flex-col'
+                ? 'fixed inset-0 z-50 bg-[#0F141E] flex flex-col'
                 : 'sf-video-card'
             }
           >
             {/* Top Toolbar */}
             <div className="sf-video-toolbar">
               <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                <span className="text-sm font-bold text-[#F4F4ED] truncate">
+                <span className="text-sm font-bold text-[#F8FAFC] truncate">
                   {selectedCam.name}
                 </span>
-                <span aria-hidden="true" className="text-[rgba(244,244,237,0.28)]">
+                <span aria-hidden="true" className="text-[rgba(226,232,240,0.28)]">
                   ·
                 </span>
                 <StatusBadge label={toolbarStatus.label} tone={toolbarStatus.tone} />
 
                 {isSelectedDemo && (
-                  <span className="text-[11px] font-medium text-[#ECD06F] bg-[#ECD06F]/14 border border-[#ECD06F]/35 px-2 py-0.5 rounded-[7.2px] whitespace-nowrap">
+                  <span className="text-[11px] font-medium text-[#F59E0B] bg-[#F59E0B]/14 border border-[#F59E0B]/35 px-2 py-0.5 rounded-[6px] whitespace-nowrap">
                     DEMO IMAGE · Not a live camera
                   </span>
                 )}
@@ -1011,7 +1011,7 @@ export default function CameraStream({
                         aria-label="Select camera device"
                         value={activeDeviceId}
                         onChange={(e) => switchDevice(e.target.value)}
-                        className="min-h-[36px] px-2.5 py-1 rounded-[7.2px] border border-[rgba(244,244,237,0.16)] bg-[#282C20] text-[11px] font-medium text-[#F4F4ED] max-w-[168px] cursor-pointer"
+                        className="min-h-[36px] px-2.5 py-1 rounded-[8px] border border-[rgba(226,232,240,0.16)] bg-[#131925] text-[11px] font-medium text-[#F8FAFC] max-w-[168px] cursor-pointer"
                       >
                         {cameraDevices.map((d) => (
                           <option key={d.deviceId} value={d.deviceId}>
@@ -1024,7 +1024,7 @@ export default function CameraStream({
                     <button
                       type="button"
                       onClick={stopCamera}
-                      className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-[7.2px] bg-[#DF6C4F]/18 hover:bg-[#DF6C4F]/28 text-[#FF9B82] border border-[#DF6C4F]/45 font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-[8px] bg-[#F43F5E]/15 hover:bg-[#F43F5E]/25 text-[#FDA4AF] border border-[#F43F5E]/40 font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <VideoOff size={13} />
                       <span>Stop camera</span>
@@ -1041,10 +1041,10 @@ export default function CameraStream({
                   disabled={
                     engineStatus === 'MODEL_UNAVAILABLE' || engineStatus === 'INFERENCE_ERROR'
                   }
-                  className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-[7.2px] text-xs font-bold disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-[8px] text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isPlaying
-                      ? 'bg-[#282C20] hover:bg-[#3A402E] text-[#F4F4ED] border border-[rgba(244,244,237,0.16)]'
-                      : 'bg-[#D2FF00] hover:bg-[#BFEA1A] text-[#282C20] border border-[#D2FF00]'
+                      ? 'bg-[#131925] hover:bg-[#1E2738] text-[#F8FAFC] border border-[rgba(226,232,240,0.16)]'
+                      : 'bg-[#3B82F6] hover:bg-[#2563EB] text-white border border-[#3B82F6]'
                   }`}
                 >
                   {isPlaying ? <Pause size={13} /> : <Play size={13} />}
@@ -1060,7 +1060,7 @@ export default function CameraStream({
                       isSelectedDemo
                     )
                   }
-                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-[7.2px] bg-[#282C20] hover:bg-[#3A402E] disabled:opacity-45 disabled:cursor-not-allowed text-[#DDE1D2] hover:text-[#F4F4ED] border border-[rgba(244,244,237,0.16)] text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-[8px] bg-[#131925] hover:bg-[#1E2738] disabled:opacity-45 disabled:cursor-not-allowed text-[#CBD5E1] hover:text-[#F8FAFC] border border-[rgba(226,232,240,0.16)] text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Download size={13} />
                   <span>Snapshot</span>
@@ -1073,10 +1073,10 @@ export default function CameraStream({
                     engineStatus === 'MODEL_UNAVAILABLE' || engineStatus === 'INFERENCE_ERROR'
                   }
                   aria-pressed={showAnnotations}
-                  className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-[7.2px] border text-xs disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-[8px] border text-xs disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     showAnnotations
-                      ? 'bg-[#D2FF00] border-[#D2FF00] text-[#282C20] font-bold'
-                      : 'bg-[#282C20] border-[rgba(244,244,237,0.16)] text-[#DDE1D2] font-medium'
+                      ? 'bg-[#3B82F6] border-[#3B82F6] text-white font-semibold'
+                      : 'bg-[#131925] border-[rgba(226,232,240,0.16)] text-[#CBD5E1] font-medium'
                   }`}
                 >
                   {showAnnotations ? <Eye size={13} /> : <EyeOff size={13} />}
@@ -1088,10 +1088,10 @@ export default function CameraStream({
                   onClick={() => setShowTrackIds(!showTrackIds)}
                   disabled={!showAnnotations}
                   aria-pressed={showTrackIds}
-                  className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-[7.2px] border text-xs disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-[8px] border text-xs disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     showTrackIds && showAnnotations
-                      ? 'bg-[#D2FF00] border-[#D2FF00] text-[#282C20] font-bold'
-                      : 'bg-[#282C20] border-[rgba(244,244,237,0.16)] text-[#DDE1D2] font-medium'
+                      ? 'bg-[#3B82F6] border-[#3B82F6] text-white font-semibold'
+                      : 'bg-[#131925] border-[rgba(226,232,240,0.16)] text-[#CBD5E1] font-medium'
                   }`}
                 >
                   <Hash size={13} />
@@ -1102,10 +1102,10 @@ export default function CameraStream({
                   type="button"
                   onClick={() => setDebugMode(!debugMode)}
                   aria-pressed={debugMode}
-                  className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-[7.2px] border text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-[8px] border text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     debugMode
-                      ? 'bg-[#ECD06F] border-[#ECD06F] text-[#282C20] font-bold'
-                      : 'bg-[#282C20] border-[rgba(244,244,237,0.16)] text-[#DDE1D2] hover:text-[#F4F4ED] font-medium'
+                      ? 'bg-[#F59E0B] border-[#F59E0B] text-[#090D14] font-bold'
+                      : 'bg-[#131925] border-[rgba(226,232,240,0.16)] text-[#CBD5E1] hover:text-[#F8FAFC] font-medium'
                   }`}
                 >
                   <Bug size={13} />
@@ -1116,19 +1116,19 @@ export default function CameraStream({
                   type="button"
                   onClick={() => setIsFullScreen(!isFullScreen)}
                   aria-label={isFullScreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                  className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center p-1.5 rounded-[7.2px] bg-[#282C20] border border-[rgba(244,244,237,0.16)] text-[#DDE1D2] hover:text-[#F4F4ED] hover:bg-[#3A402E] transition-colors shrink-0 cursor-pointer"
+                  className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center p-1.5 rounded-[8px] bg-[#131925] border border-[rgba(226,232,240,0.16)] text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1E2738] transition-colors shrink-0 cursor-pointer"
                 >
                   {isFullScreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
                 </button>
               </div>
             </div>
 
-            {/* Optical Video Stage (#1C1F16) */}
+            {/* Optical Video Stage (#090D14) */}
             <div
               ref={videoStageRef}
               className={
                 isFullScreen
-                  ? 'relative flex-1 bg-[#1C1F16] overflow-hidden'
+                  ? 'relative flex-1 bg-[#090D14] overflow-hidden'
                   : 'sf-video-stage'
               }
             >
@@ -1162,7 +1162,7 @@ export default function CameraStream({
                       });
                     }
                   }}
-                  className="absolute inset-0 w-full h-full object-contain bg-[#1C1F16]"
+                  className="absolute inset-0 w-full h-full object-contain bg-[#090D14]"
                 />
               )}
 
@@ -1179,7 +1179,7 @@ export default function CameraStream({
                   showTrackIds={showTrackIds}
                   showSkeleton={showSkeleton}
                   showKeypoints={showKeypoints}
-                  color={CLASS_COLORS['Person'] || '#B2C73A'}
+                  color={CLASS_COLORS['Person'] || '#38BDF8'}
                   debugMode={debugMode}
                 />
               )}
@@ -1189,22 +1189,22 @@ export default function CameraStream({
             <div className="sf-video-telemetry text-xs">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <div>
-                  <span className="text-[#B4B8A5]">Visible tracks: </span>
-                  <span className="font-mono tabular-nums font-semibold text-[#D2FF00]">
+                  <span className="text-[#94A3B8]">Visible tracks: </span>
+                  <span className="font-mono tabular-nums font-semibold text-[#38BDF8]">
                     {hasValidInference ? trackedPersonCount : 'Standby'}
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-[#B4B8A5]">Inference: </span>
-                  <span className="font-mono tabular-nums font-semibold text-[#ECD06F]">
+                  <span className="text-[#94A3B8]">Inference: </span>
+                  <span className="font-mono tabular-nums font-semibold text-[#F59E0B]">
                     {hasValidInference && liveLatency > 0 ? `${liveLatency} ms` : 'Not measured'}
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-[#B4B8A5]">Frame rate: </span>
-                  <span className="font-mono tabular-nums font-semibold text-[#F4F4ED]">
+                  <span className="text-[#94A3B8]">Frame rate: </span>
+                  <span className="font-mono tabular-nums font-semibold text-[#F8FAFC]">
                     {isSelectedDemo
                       ? 'Static image'
                       : isSelectedWebcam && cameraStatus === 'connected' && liveFps !== null
@@ -1214,18 +1214,18 @@ export default function CameraStream({
                 </div>
 
                 <div>
-                  <span className="text-[#B4B8A5]">Resolution: </span>
-                  <span className="font-mono tabular-nums font-semibold text-[#F4F4ED]">
+                  <span className="text-[#94A3B8]">Resolution: </span>
+                  <span className="font-mono tabular-nums font-semibold text-[#F8FAFC]">
                     {activeResolution}
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 text-[11px] font-mono text-[#DDE1D2]">
+              <div className="flex items-center gap-3 text-[11px] font-mono text-[#CBD5E1]">
                 <span>{cvEngine.getEngineName()}</span>
                 {apiHealth && (
                   <>
-                    <span aria-hidden="true" className="text-[rgba(244,244,237,0.28)]">
+                    <span aria-hidden="true" className="text-[rgba(226,232,240,0.28)]">
                       ·
                     </span>
                     <button
@@ -1235,7 +1235,7 @@ export default function CameraStream({
                       title={`${apiHealth.message}${
                         apiHealth.latencyMs !== null ? ` (${apiHealth.latencyMs} ms)` : ''
                       }. Click to re-check.`}
-                      className="inline-flex items-center gap-1 text-[#B2C73A] hover:text-[#D2FF00] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[#38BDF8] hover:text-[#93C5FD] transition-colors cursor-pointer"
                     >
                       <RefreshCw size={11} className={isCheckingApi ? 'animate-spin' : ''} />
                       <span>
@@ -1262,52 +1262,52 @@ export default function CameraStream({
               <div>
                 <div className="sf-panel__header">
                   <div className="flex items-center gap-2">
-                    <Layers size={15} className="text-[#D2FF00]" />
-                    <h2 className="text-sm font-bold text-[#F4F4ED]">Current frame</h2>
+                    <Layers size={15} className="text-[#38BDF8]" />
+                    <h2 className="text-sm font-bold text-[#F8FAFC]">Current frame</h2>
                   </div>
-                  <span className="text-[11px] font-mono tabular-nums text-[#B4B8A5]">
+                  <span className="text-[11px] font-mono tabular-nums text-[#94A3B8]">
                     {cvFrame.frame_id > 0 ? `#${cvFrame.frame_id}` : 'Awaiting frame'}
                   </span>
                 </div>
 
-                <dl className="divide-y divide-[rgba(244,244,237,0.1)] text-xs">
+                <dl className="divide-y divide-[rgba(226,232,240,0.08)] text-xs">
                   <div className="px-5 py-3 flex items-center justify-between gap-4">
-                    <dt className="text-[#DDE1D2]">Persons detected</dt>
-                    <dd className="font-mono tabular-nums font-bold text-sm text-[#F4F4ED]">
+                    <dt className="text-[#CBD5E1]">Persons detected</dt>
+                    <dd className="font-mono tabular-nums font-bold text-sm text-[#F8FAFC]">
                       {hasValidInference ? personCount : 'Awaiting stream'}
                     </dd>
                   </div>
 
                   <div className="px-5 py-3 flex items-center justify-between gap-4">
-                    <dt className="text-[#DDE1D2]">Visible tracks</dt>
-                    <dd className="font-mono tabular-nums font-bold text-sm text-[#D2FF00]">
+                    <dt className="text-[#CBD5E1]">Visible tracks</dt>
+                    <dd className="font-mono tabular-nums font-bold text-sm text-[#38BDF8]">
                       {hasValidInference ? trackedPersonCount : 'Awaiting stream'}
                     </dd>
                   </div>
 
                   <div className="px-5 py-3 flex items-start justify-between gap-4">
                     <div>
-                      <dt className="text-[#DDE1D2]">Pose keypoints</dt>
-                      <p className="text-[11px] text-[#B4B8A5] mt-0.5 leading-snug">
+                      <dt className="text-[#CBD5E1]">Pose keypoints</dt>
+                      <p className="text-[11px] text-[#94A3B8] mt-0.5 leading-snug">
                         Browser COCO-SSD emits bounding boxes only; pose requires optional
                         Python YOLOv8-Pose.
                       </p>
                     </div>
-                    <dd className="font-mono tabular-nums font-semibold text-[#B4B8A5] shrink-0">
+                    <dd className="font-mono tabular-nums font-semibold text-[#94A3B8] shrink-0">
                       {poses.length > 0 ? poses.length : 'Unavailable'}
                     </dd>
                   </div>
 
                   <div className="px-5 py-3 flex items-center justify-between gap-4">
-                    <dt className="text-[#DDE1D2]">Frame timestamp</dt>
-                    <dd className="font-mono tabular-nums text-[#F4F4ED]">
+                    <dt className="text-[#CBD5E1]">Frame timestamp</dt>
+                    <dd className="font-mono tabular-nums text-[#F8FAFC]">
                       {formattedLastFrameTime ?? 'Idle'}
                     </dd>
                   </div>
                 </dl>
               </div>
 
-              <div className="px-5 py-2.5 bg-[#2F3426] border-t border-[rgba(244,244,237,0.1)] flex items-center justify-between text-[11px] font-mono text-[#B4B8A5]">
+              <div className="px-5 py-2.5 bg-[#131925] border-t border-[rgba(226,232,240,0.08)] flex items-center justify-between text-[11px] font-mono text-[#94A3B8]">
                 <span>Stream {selectedCam.id}</span>
                 <span>{isStale ? 'Expired stale frame' : 'Atomic current-frame state'}</span>
               </div>
@@ -1317,14 +1317,14 @@ export default function CameraStream({
               <div>
                 <div className="sf-panel__header">
                   <div className="flex items-center gap-2">
-                    <SlidersHorizontal size={15} className="text-[#ECD06F]" />
-                    <h2 className="text-sm font-bold text-[#F4F4ED]">Detection settings</h2>
+                    <SlidersHorizontal size={15} className="text-[#F59E0B]" />
+                    <h2 className="text-sm font-bold text-[#F8FAFC]">Detection settings</h2>
                   </div>
                   <button
                     type="button"
                     onClick={resetDefaults}
                     disabled={!isDirty}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#DDE1D2] hover:text-[#D2FF00] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#CBD5E1] hover:text-[#38BDF8] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <RotateCcw size={12} />
                     <span>Reset</span>
@@ -1333,11 +1333,11 @@ export default function CameraStream({
 
                 <div className="p-5 space-y-4 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[#DDE1D2] font-medium">Profile</span>
+                    <span className="text-[#CBD5E1] font-medium">Profile</span>
                     <div
                       role="group"
                       aria-label="Live detection presets"
-                      className="inline-flex flex-wrap items-center gap-1 p-1 rounded-[7.2px] bg-[#282C20] border border-[rgba(244,244,237,0.16)]"
+                      className="inline-flex flex-wrap items-center gap-1 p-1 rounded-[8px] bg-[#131925] border border-[rgba(226,232,240,0.14)]"
                     >
                       {CV_PRESETS.map((preset) => {
                         const active = activePreset === preset.key;
@@ -1347,10 +1347,10 @@ export default function CameraStream({
                             type="button"
                             onClick={() => applyPreset(preset.key)}
                             aria-pressed={active}
-                            className={`px-2.5 py-1 rounded-[5.5px] text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                            className={`px-2.5 py-1 rounded-[6px] text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                               active
-                                ? 'bg-[#D2FF00] text-[#282C20]'
-                                : 'text-[#DDE1D2] hover:text-[#F4F4ED] hover:bg-[#3A402E]'
+                                ? 'bg-[#3B82F6] text-white'
+                                : 'text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1E2738]'
                             }`}
                           >
                             {preset.label}
@@ -1362,10 +1362,10 @@ export default function CameraStream({
 
                   <div className="space-y-1.5">
                     <div className="flex justify-between items-center">
-                      <label htmlFor="live-confidence-slider" className="font-semibold text-[#F4F4ED]">
+                      <label htmlFor="live-confidence-slider" className="font-semibold text-[#F8FAFC]">
                         Confidence threshold
                       </label>
-                      <span className="font-mono tabular-nums font-bold text-[#D2FF00]">
+                      <span className="font-mono tabular-nums font-bold text-[#38BDF8]">
                         {Math.round(confidenceThreshold * 100)}%
                       </span>
                     </div>
@@ -1383,10 +1383,10 @@ export default function CameraStream({
 
                   <div className="space-y-1.5">
                     <div className="flex justify-between items-center">
-                      <label htmlFor="live-iou-slider" className="font-semibold text-[#F4F4ED]">
+                      <label htmlFor="live-iou-slider" className="font-semibold text-[#F8FAFC]">
                         IoU threshold (NMS and tracker)
                       </label>
-                      <span className="font-mono tabular-nums font-bold text-[#D2FF00]">
+                      <span className="font-mono tabular-nums font-bold text-[#38BDF8]">
                         {Math.round(iouThreshold * 100)}%
                       </span>
                     </div>
@@ -1402,15 +1402,15 @@ export default function CameraStream({
                     />
                   </div>
 
-                  <div className="pt-2 border-t border-[rgba(244,244,237,0.1)] flex flex-wrap items-center gap-2">
+                  <div className="pt-2 border-t border-[rgba(226,232,240,0.08)] flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setShowLabels(!showLabels)}
                       aria-pressed={showLabels}
-                      className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-[7.2px] border text-[11px] transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-[8px] border text-[11px] transition-colors cursor-pointer ${
                         showLabels
-                          ? 'bg-[#D2FF00] border-[#D2FF00] text-[#282C20] font-bold'
-                          : 'bg-[#282C20] border-[rgba(244,244,237,0.16)] text-[#DDE1D2] font-medium'
+                          ? 'bg-[#3B82F6] border-[#3B82F6] text-white font-semibold'
+                          : 'bg-[#131925] border-[rgba(226,232,240,0.14)] text-[#CBD5E1] font-medium'
                       }`}
                     >
                       <Tag size={12} />
@@ -1421,10 +1421,10 @@ export default function CameraStream({
                       type="button"
                       onClick={() => setShowConfidence(!showConfidence)}
                       aria-pressed={showConfidence}
-                      className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-[7.2px] border text-[11px] transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-[8px] border text-[11px] transition-colors cursor-pointer ${
                         showConfidence
-                          ? 'bg-[#D2FF00] border-[#D2FF00] text-[#282C20] font-bold'
-                          : 'bg-[#282C20] border-[rgba(244,244,237,0.16)] text-[#DDE1D2] font-medium'
+                          ? 'bg-[#3B82F6] border-[#3B82F6] text-white font-semibold'
+                          : 'bg-[#131925] border-[rgba(226,232,240,0.14)] text-[#CBD5E1] font-medium'
                       }`}
                     >
                       <Percent size={12} />
@@ -1434,7 +1434,7 @@ export default function CameraStream({
                 </div>
               </div>
 
-              <div className="px-5 py-2.5 bg-[#2F3426] border-t border-[rgba(244,244,237,0.1)] flex items-center justify-between text-[11px] font-mono text-[#B4B8A5]">
+              <div className="px-5 py-2.5 bg-[#131925] border-t border-[rgba(226,232,240,0.08)] flex items-center justify-between text-[11px] font-mono text-[#94A3B8]">
                 <span>COCO-SSD Edge</span>
                 <span>Greedy IoU Tracker</span>
               </div>
@@ -1456,11 +1456,11 @@ export default function CameraStream({
           <section className="sf-panel overflow-hidden">
             <div className="sf-panel__header flex-wrap gap-3">
               <div className="flex items-center gap-2">
-                <Clock size={15} className="text-[#D2FF00]" />
-                <h2 className="text-sm font-bold text-[#F4F4ED]">Recent session detections</h2>
+                <Clock size={15} className="text-[#38BDF8]" />
+                <h2 className="text-sm font-bold text-[#F8FAFC]">Recent session detections</h2>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-[11px] font-mono tabular-nums text-[#B4B8A5]">
+                <span className="text-[11px] font-mono tabular-nums text-[#94A3B8]">
                   {(sessionEvents ?? events).length} logged
                 </span>
                 <Button
@@ -1482,25 +1482,25 @@ export default function CameraStream({
             </div>
 
             {events.length > 0 ? (
-              <div className="divide-y divide-[rgba(244,244,237,0.1)] max-h-48 overflow-y-auto custom-scroll text-xs">
+              <div className="divide-y divide-[rgba(226,232,240,0.08)] max-h-48 overflow-y-auto custom-scroll text-xs">
                 {events.map((evt) => (
                   <div
                     key={evt.id}
-                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#3A402E] transition-colors"
+                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#1E2738] transition-colors"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-semibold text-[#D2FF00]">{evt.className}</span>
-                      <span className="text-[rgba(244,244,237,0.28)]">·</span>
-                      <span className="text-[11px] font-mono tabular-nums text-[#DDE1D2]">
+                      <span className="font-semibold text-[#38BDF8]">{evt.className}</span>
+                      <span className="text-[rgba(226,232,240,0.28)]">·</span>
+                      <span className="text-[11px] font-mono tabular-nums text-[#CBD5E1]">
                         Track #{evt.trackId}
                       </span>
-                      <span className="hidden sm:inline text-[rgba(244,244,237,0.28)]">·</span>
-                      <span className="hidden sm:inline text-[#B4B8A5] truncate">
+                      <span className="hidden sm:inline text-[rgba(226,232,240,0.28)]">·</span>
+                      <span className="hidden sm:inline text-[#94A3B8] truncate">
                         {evt.cameraName}
                       </span>
                     </div>
-                    <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums text-[#B4B8A5] shrink-0">
-                      <span className="font-semibold text-[#F4F4ED]">
+                    <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums text-[#94A3B8] shrink-0">
+                      <span className="font-semibold text-[#F8FAFC]">
                         {Math.round(evt.confidence * 100)}%
                       </span>
                       <span>{evt.timestamp}</span>
@@ -1509,7 +1509,7 @@ export default function CameraStream({
                 ))}
               </div>
             ) : (
-              <div className="px-5 py-7 text-center text-xs text-[#B4B8A5]">
+              <div className="px-5 py-7 text-center text-xs text-[#94A3B8]">
                 No detection events recorded yet. Allow camera access or use the static demo
                 image to verify inference.
               </div>

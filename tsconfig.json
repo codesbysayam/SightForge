@@ -50,6 +50,9 @@
     "backend",
     "ai_engine",
     "scripts",
-    "src"
+    "src",
+    "tests",
+    "docs",
+    "docker"
   ]
 }

@@ -23,7 +23,7 @@ export function SearchInput({
       <Search
         size={14}
         aria-hidden="true"
-        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#B4B8A5] pointer-events-none"
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8] pointer-events-none"
       />
       <input
         type="text"
@@ -38,7 +38,7 @@ export function SearchInput({
           type="button"
           onClick={() => onChange('')}
           aria-label="Clear search"
-          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-[6px] text-[#B4B8A5] hover:text-[#F4F4ED] hover:bg-[#3A402E] cursor-pointer transition-colors"
+          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-[6px] text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1E2738] cursor-pointer transition-colors"
         >
           <X size={12} />
         </button>

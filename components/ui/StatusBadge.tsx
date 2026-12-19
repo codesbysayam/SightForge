@@ -31,39 +31,39 @@ const TONE_CONFIG: Record<
   }
 > = {
   live: {
-    inline: 'text-[#D2FF00]',
-    tinted: 'bg-[#D2FF00]/12 border-[#D2FF00]/40 text-[#D2FF00]',
-    dot: 'bg-[#D2FF00]',
+    inline: 'text-[#38BDF8]',
+    tinted: 'bg-[#38BDF8]/14 border-[#38BDF8]/40 text-[#38BDF8]',
+    dot: 'bg-[#38BDF8]',
     icon: CheckCircle2,
   },
   standby: {
-    inline: 'text-[#DDE1D2]',
-    tinted: 'bg-[#282C20]/80 border-[rgba(244,244,237,0.16)] text-[#DDE1D2]',
-    dot: 'bg-[#B4B8A5]',
+    inline: 'text-[#CBD5E1]',
+    tinted: 'bg-[#131925]/90 border-[rgba(226,232,240,0.16)] text-[#CBD5E1]',
+    dot: 'bg-[#94A3B8]',
     icon: PauseCircle,
   },
   warning: {
-    inline: 'text-[#ECD06F]',
-    tinted: 'bg-[#ECD06F]/14 border-[#ECD06F]/40 text-[#ECD06F]',
-    dot: 'bg-[#ECD06F]',
+    inline: 'text-[#F59E0B]',
+    tinted: 'bg-[#F59E0B]/14 border-[#F59E0B]/40 text-[#F59E0B]',
+    dot: 'bg-[#F59E0B]',
     icon: Loader2,
   },
   danger: {
-    inline: 'text-[#FF9B82]',
-    tinted: 'bg-[#DF6C4F]/16 border-[#DF6C4F]/45 text-[#FF9B82]',
-    dot: 'bg-[#DF6C4F]',
+    inline: 'text-[#FDA4AF]',
+    tinted: 'bg-[#F43F5E]/15 border-[#F43F5E]/45 text-[#FDA4AF]',
+    dot: 'bg-[#F43F5E]',
     icon: ShieldAlert,
   },
   info: {
-    inline: 'text-[#DDE1D2]',
-    tinted: 'bg-[#B2C73A]/14 border-[#B2C73A]/35 text-[#DDE1D2]',
-    dot: 'bg-[#B2C73A]',
+    inline: 'text-[#60A5FA]',
+    tinted: 'bg-[#3B82F6]/15 border-[#3B82F6]/40 text-[#93C5FD]',
+    dot: 'bg-[#3B82F6]',
     icon: ImageIcon,
   },
   neutral: {
-    inline: 'text-[#B4B8A5]',
-    tinted: 'bg-[#2F3426] border-[rgba(244,244,237,0.14)] text-[#DDE1D2]',
-    dot: 'bg-[#B4B8A5]',
+    inline: 'text-[#94A3B8]',
+    tinted: 'bg-[#1E2738] border-[rgba(226,232,240,0.14)] text-[#CBD5E1]',
+    dot: 'bg-[#94A3B8]',
     icon: AlertTriangle,
   },
 };
@@ -83,7 +83,7 @@ export function StatusBadge({
 
   const containerStyle =
     variant === 'tinted' && !onDark
-      ? `px-2.5 py-1 rounded-[7.2px] border ${palette.tinted}`
+      ? `px-2.5 py-1 rounded-[8px] border ${palette.tinted}`
       : palette.inline;
 
   return (

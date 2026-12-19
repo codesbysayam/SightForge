@@ -54,26 +54,26 @@ export default function SettingsPage({
         <section className="sf-panel overflow-hidden">
           <div className="sf-panel__header">
             <div className="flex items-center gap-2">
-              <Camera size={15} className="text-[#ECD06F]" />
-              <h2 className="text-sm font-bold text-[#F4F4ED]">Camera configuration</h2>
+              <Camera size={15} className="text-[#F59E0B]" />
+              <h2 className="text-sm font-bold text-[#F8FAFC]">Camera configuration</h2>
             </div>
-            <span className="text-[11px] font-mono text-[#B4B8A5]">Configured</span>
+            <span className="text-[11px] font-mono text-[#94A3B8]">Configured</span>
           </div>
 
-          <dl className="divide-y divide-[rgba(244,244,237,0.1)] text-xs">
+          <dl className="divide-y divide-[rgba(226,232,240,0.08)] text-xs">
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#DDE1D2]">Default facing mode</dt>
-              <dd className="font-mono font-semibold text-[#F4F4ED]">
+              <dt className="text-[#CBD5E1]">Default facing mode</dt>
+              <dd className="font-mono font-semibold text-[#F8FAFC]">
                 {publicConfig.defaultCamera}
               </dd>
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#DDE1D2]">Target capture profile</dt>
-              <dd className="font-mono text-[#F4F4ED]">1280 × 720 · 30 fps (fallback safe)</dd>
+              <dt className="text-[#CBD5E1]">Target capture profile</dt>
+              <dd className="font-mono text-[#F8FAFC]">1280 × 720 · 30 fps (fallback safe)</dd>
             </div>
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-[#DDE1D2]">Permission trigger</dt>
-              <dd className="font-medium text-[#D2FF00]">Explicit user click only</dd>
+              <dt className="text-[#CBD5E1]">Permission trigger</dt>
+              <dd className="font-medium text-[#38BDF8]">Explicit user click only</dd>
             </div>
           </dl>
         </section>
@@ -81,17 +81,17 @@ export default function SettingsPage({
         <section className="sf-panel overflow-hidden">
           <div className="sf-panel__header">
             <div className="flex items-center gap-2">
-              <Sliders size={15} className="text-[#D2FF00]" />
-              <h2 className="text-sm font-bold text-[#F4F4ED]">Interface preferences</h2>
+              <Sliders size={15} className="text-[#38BDF8]" />
+              <h2 className="text-sm font-bold text-[#F8FAFC]">Interface preferences</h2>
             </div>
-            <span className="text-[11px] font-mono text-[#B4B8A5]">Workspace</span>
+            <span className="text-[11px] font-mono text-[#94A3B8]">Workspace</span>
           </div>
 
-          <div className="divide-y divide-[rgba(244,244,237,0.1)] text-xs">
+          <div className="divide-y divide-[rgba(226,232,240,0.08)] text-xs">
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
               <div>
-                <div className="font-semibold text-[#F4F4ED]">Navigation sidebar layout</div>
-                <div className="text-[11px] text-[#B4B8A5] mt-0.5">
+                <div className="font-semibold text-[#F8FAFC]">Navigation sidebar layout</div>
+                <div className="text-[11px] text-[#94A3B8] mt-0.5">
                   Toggle between 256px expanded and 76px icon rail
                 </div>
               </div>
@@ -102,12 +102,12 @@ export default function SettingsPage({
 
             <div className="px-5 py-3.5 flex items-center justify-between gap-4">
               <div>
-                <div className="font-semibold text-[#F4F4ED]">Visual theme</div>
-                <div className="text-[11px] text-[#B4B8A5] mt-0.5">
-                  Graphite surface palette with high-voltage lime and diorama accents
+                <div className="font-semibold text-[#F8FAFC]">Visual theme</div>
+                <div className="text-[11px] text-[#94A3B8] mt-0.5">
+                  Deep slate canvas with electric cobalt and crisp alabaster accents
                 </div>
               </div>
-              <span className="font-mono text-[#ECD06F]">Graphite Lime</span>
+              <span className="font-mono text-[#38BDF8]">Slate Cobalt</span>
             </div>
           </div>
         </section>
@@ -116,10 +116,10 @@ export default function SettingsPage({
       <section className="sf-panel overflow-hidden">
         <div className="sf-panel__header flex-wrap">
           <div>
-            <h2 className="text-sm font-bold text-[#F4F4ED]">
+            <h2 className="text-sm font-bold text-[#F8FAFC]">
               Runtime and connectivity information
             </h2>
-            <p className="text-xs text-[#B4B8A5] mt-0.5">
+            <p className="text-xs text-[#94A3B8] mt-0.5">
               Configured defaults alongside observed live browser engine state.
             </p>
           </div>
@@ -139,32 +139,32 @@ export default function SettingsPage({
           </div>
         </div>
 
-        <dl className="divide-y divide-[rgba(244,244,237,0.1)] text-xs">
+        <dl className="divide-y divide-[rgba(226,232,240,0.08)] text-xs">
           <div className="px-5 py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-            <dt className="sm:col-span-4 font-semibold text-[#DDE1D2]">
+            <dt className="sm:col-span-4 font-semibold text-[#CBD5E1]">
               Observed CV engine
             </dt>
-            <dd className="sm:col-span-6 font-mono text-[#F4F4ED]">
+            <dd className="sm:col-span-6 font-mono text-[#F8FAFC]">
               {engineLabel} ({engineStatus})
             </dd>
-            <dd className="sm:col-span-2 sm:text-right text-[11px] text-[#B4B8A5]">
+            <dd className="sm:col-span-2 sm:text-right text-[11px] text-[#94A3B8]">
               Observed
             </dd>
           </div>
 
           <div className="px-5 py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-            <dt className="sm:col-span-4 font-semibold text-[#DDE1D2]">
+            <dt className="sm:col-span-4 font-semibold text-[#CBD5E1]">
               Observed health route
             </dt>
-            <dd className="sm:col-span-6 font-mono text-[#F4F4ED]">
+            <dd className="sm:col-span-6 font-mono text-[#F8FAFC]">
               {publicConfig.apiUrl}/health ·{' '}
               <span
                 className={
                   apiHealth?.status === 'online'
-                    ? 'text-[#D2FF00] font-semibold'
+                    ? 'text-[#38BDF8] font-semibold'
                     : apiHealth?.status === 'degraded'
-                    ? 'text-[#ECD06F] font-semibold'
-                    : 'text-[#FF9B82] font-semibold'
+                    ? 'text-[#F59E0B] font-semibold'
+                    : 'text-[#FDA4AF] font-semibold'
                 }
               >
                 {apiHealth
@@ -172,21 +172,21 @@ export default function SettingsPage({
                   : 'Checking...'}
               </span>
             </dd>
-            <dd className="sm:col-span-2 sm:text-right text-[11px] text-[#B4B8A5]">
+            <dd className="sm:col-span-2 sm:text-right text-[11px] text-[#94A3B8]">
               Observed
             </dd>
           </div>
 
           <div className="px-5 py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-            <dt className="sm:col-span-4 font-semibold text-[#DDE1D2]">
+            <dt className="sm:col-span-4 font-semibold text-[#CBD5E1]">
               Configured optional backend
             </dt>
-            <dd className="sm:col-span-6 font-mono text-[#F4F4ED]">
+            <dd className="sm:col-span-6 font-mono text-[#F8FAFC]">
               {publicConfig.backendUrl
                 ? publicConfig.backendUrl
                 : 'Not configured (browser-local edge mode active)'}
             </dd>
-            <dd className="sm:col-span-2 sm:text-right text-[11px] text-[#B4B8A5]">
+            <dd className="sm:col-span-2 sm:text-right text-[11px] text-[#94A3B8]">
               Configured
             </dd>
           </div>
@@ -194,12 +194,12 @@ export default function SettingsPage({
       </section>
 
       <section className="sf-panel p-5 flex items-start gap-3.5">
-        <div className="p-2 rounded-[7.2px] bg-[#D2FF00]/14 border border-[#D2FF00]/35 text-[#D2FF00] shrink-0">
+        <div className="p-2 rounded-[8px] bg-[#3B82F6]/15 border border-[#3B82F6]/35 text-[#38BDF8] shrink-0">
           <ShieldCheck size={17} />
         </div>
         <div className="space-y-1 text-xs">
-          <h2 className="text-sm font-bold text-[#F4F4ED]">Security and local privacy</h2>
-          <p className="text-[#DDE1D2] leading-relaxed">
+          <h2 className="text-sm font-bold text-[#F8FAFC]">Security and local privacy</h2>
+          <p className="text-[#CBD5E1] leading-relaxed">
             No third-party API keys or cloud credentials are required for browser-local
             COCO-SSD inference. Camera video tracks remain strictly in client memory, release
             cleanly on source switch or stop, and never stream externally unless you connect

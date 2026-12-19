@@ -11,11 +11,11 @@ export interface MetricCardProps {
 }
 
 const VALUE_TONE_CLASS: Record<NonNullable<MetricCardProps['valueTone']>, string> = {
-  default: 'text-[#F4F4ED]',
-  green: 'text-[#D2FF00]',
-  blue: 'text-[#DDE1D2]',
-  warning: 'text-[#ECD06F]',
-  danger: 'text-[#FF9B82]',
+  default: 'text-[#F8FAFC]',
+  green: 'text-[#38BDF8]',
+  blue: 'text-[#60A5FA]',
+  warning: 'text-[#F59E0B]',
+  danger: 'text-[#FDA4AF]',
 };
 
 export function MetricCard({
@@ -26,14 +26,14 @@ export function MetricCard({
   className = '',
 }: MetricCardProps) {
   return (
-    <div className={`bg-[#323728] p-4 sm:p-5 space-y-1.5 min-w-0 ${className}`.trim()}>
-      <div className="text-xs font-medium text-[#B4B8A5] truncate">{label}</div>
+    <div className={`bg-[#171E2C] p-4 sm:p-5 space-y-1.5 min-w-0 ${className}`.trim()}>
+      <div className="text-xs font-medium text-[#94A3B8] truncate">{label}</div>
       <div
         className={`sf-kpi-lg text-[24px] sm:text-[28px] truncate ${VALUE_TONE_CLASS[valueTone]}`}
       >
         {value}
       </div>
-      {caption && <div className="text-[11px] text-[#DDE1D2]/80 truncate">{caption}</div>}
+      {caption && <div className="text-[11px] text-[#CBD5E1]/80 truncate">{caption}</div>}
     </div>
   );
 }

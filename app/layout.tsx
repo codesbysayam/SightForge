@@ -1,121 +1,137 @@
 import type { Metadata, Viewport } from 'next';
-import localFont from 'next/font/local';
+import { Space_Grotesk, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
-const plusJakartaSans = localFont({
-  src: './fonts/plus-jakarta-sans-latin.woff2',
-  weight: '400 800',
-  style: 'normal',
-  variable: '--font-plus-jakarta',
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-space-grotesk',
   display: 'swap',
-  fallback: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
 });
 
-const jetbrainsMono = localFont({
-  src: './fonts/jetbrains-mono-latin.woff2',
-  weight: '400 700',
-  style: 'normal',
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-jetbrains-mono',
   display: 'swap',
-  fallback: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
 });
 
-const siteUrl = (
-  process.env.APP_URL ||
-  process.env.NEXT_PUBLIC_APP_URL ||
-  'https://sightforge.app'
-).replace(/\/$/, '');
-
-const pageTitle = 'SIGHTFORGE | Real-Time Computer Vision & Edge Tracking';
-const pageDescription =
-  'See. Track. Understand. Monitor live camera feeds with browser-local COCO-SSD detection, real-time threshold tuning, and optional YOLOv8 edge backend support.';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: pageTitle,
+    default: 'SIGHTFORGE | See. Track. Understand. — Edge Computer Vision Platform',
     template: '%s | SIGHTFORGE',
   },
-  description: pageDescription,
+  description:
+    'Real-time edge computer vision platform for browser-local TensorFlow.js COCO-SSD person detection, isolated per-camera tracking, live webcam inference, and optional Python YOLOv8 + ByteTrack pipelines.',
   applicationName: 'SIGHTFORGE',
   keywords: [
     'computer vision',
     'real-time object detection',
-    'multi-camera monitoring',
-    'edge AI',
-    'TensorFlow.js',
     'COCO-SSD',
+    'TensorFlow.js',
     'YOLOv8',
-    'person tracking',
+    'ByteTrack',
+    'multi-camera tracking',
+    'edge AI',
+    'occupancy analytics',
   ],
+  authors: [{ name: 'SIGHTFORGE' }],
+  creator: 'SIGHTFORGE',
+  publisher: 'SIGHTFORGE',
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-snippet': -1,
+      'max-image-preview': 'large',
+      'max-video-preview': -1,
+    },
+  },
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
     type: 'website',
-    siteName: 'SIGHTFORGE',
-    title: pageTitle,
-    description: pageDescription,
+    locale: 'en_US',
     url: '/',
+    siteName: 'SIGHTFORGE',
+    title: 'SIGHTFORGE | See. Track. Understand.',
+    description:
+      'Industrial real-time edge computer vision console with local browser COCO-SSD detection, per-camera tracking, and live occupancy analytics.',
     images: [
       {
         url: '/assets/demo-workspace-frame.jpg',
         width: 1280,
         height: 720,
-        alt: 'SIGHTFORGE real-time computer vision operations workspace',
+        alt: 'SIGHTFORGE real-time computer vision inspection workspace frame',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: pageTitle,
-    description: pageDescription,
+    title: 'SIGHTFORGE | See. Track. Understand.',
+    description:
+      'Real-time edge computer vision console for local camera detection, multi-object tracking, and occupancy analytics.',
     images: ['/assets/demo-workspace-frame.jpg'],
   },
-  robots: {
-    index: true,
-    follow: true,
+  icons: {
+    icon: '/icon.svg',
+    shortcut: '/icon.svg',
+    apple: '/icon.svg',
   },
+  category: 'technology',
 };
 
 export const viewport: Viewport = {
-  themeColor: '#282C20',
-  colorScheme: 'dark',
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#0F141E',
 };
 
 const softwareApplicationSchema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'SIGHTFORGE',
-  applicationCategory: 'DeveloperApplication',
-  operatingSystem: 'Web, Linux, Docker',
-  description: pageDescription,
-  softwareVersion: '1.0.0',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web Browser',
+  description:
+    'Real-time edge computer vision console for local browser webcam person detection, per-camera object tracking, and occupancy analytics.',
   featureList: [
-    'Browser-local COCO-SSD person detection with WebGL and CPU fallback',
-    'Per-camera greedy IoU tracking and atomic frame state management',
-    'Real-time confidence and IoU threshold tuning',
-    'Optional FastAPI YOLOv8 and ByteTrack RTSP backend integration',
+    'Browser-local TensorFlow.js COCO-SSD person detection',
+    'Isolated per-camera greedy IoU multi-object tracking',
+    'Real-time confidence and IoU threshold controls',
+    'Session CSV activity log export',
+    'Optional FastAPI YOLOv8 and ByteTrack RTSP integration',
   ],
-  offers: {
-    '@type': 'Offer',
-    price: '0',
-    priceCurrency: 'USD',
-  },
 };
 
 export default function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <html
       lang="en"
-      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="font-sans bg-[#282C20] text-[#F4F4ED] min-h-screen antialiased selection:bg-[#D2FF00] selection:text-[#282C20]">
+      <body className="font-sans bg-[#0F141E] text-[#F8FAFC] min-h-screen antialiased selection:bg-[#3B82F6] selection:text-white">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(softwareApplicationSchema).replace(/</g, '\\u003c'),
+            __html: JSON.stringify(softwareApplicationSchema),
           }}
         />
         {children}

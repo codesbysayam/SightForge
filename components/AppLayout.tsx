@@ -29,12 +29,15 @@ const TabLoadingFallback = () => (
 );
 
 const OverviewPage = dynamic(() => import('./pages/OverviewPage'), {
+  ssr: false,
   loading: TabLoadingFallback,
 });
 const FleetGridPage = dynamic(() => import('./pages/FleetGridPage'), {
+  ssr: false,
   loading: TabLoadingFallback,
 });
 const ActivityLogPage = dynamic(() => import('./pages/ActivityLogPage'), {
+  ssr: false,
   loading: TabLoadingFallback,
 });
 const AnalyticsPage = dynamic(() => import('./pages/AnalyticsPage'), {
@@ -42,12 +45,15 @@ const AnalyticsPage = dynamic(() => import('./pages/AnalyticsPage'), {
   loading: TabLoadingFallback,
 });
 const ZonesAlertsPage = dynamic(() => import('./pages/ZonesAlertsPage'), {
+  ssr: false,
   loading: TabLoadingFallback,
 });
 const SettingsPage = dynamic(() => import('./pages/SettingsPage'), {
+  ssr: false,
   loading: TabLoadingFallback,
 });
 const EdgeEnginePage = dynamic(() => import('./pages/EdgeEnginePage'), {
+  ssr: false,
   loading: TabLoadingFallback,
 });
 
@@ -224,7 +230,7 @@ export default function AppLayout() {
 
   return (
     <CVSettingsProvider>
-      <div className="flex flex-col min-h-screen bg-[#282C20] text-[#F4F4ED]">
+      <div className="flex flex-col min-h-screen bg-[#0F141E] text-[#F8FAFC]">
         <Header
           currentTab={currentTab}
           activeCameraCount={headerMetrics.activeCameraCount}
@@ -270,13 +276,13 @@ export default function AppLayout() {
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => setCurrentTab(item.id)}
-                    className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[7.2px] text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${
+                    className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[8px] text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${
                       isActive
-                        ? 'bg-[#D2FF00] border-[#D2FF00] text-[#282C20] font-bold'
-                        : 'bg-[#323728] border-[rgba(244,244,237,0.16)] text-[#DDE1D2] hover:text-[#F4F4ED] font-medium'
+                        ? 'bg-[#3B82F6] border-[#3B82F6] text-white font-semibold'
+                        : 'bg-[#171E2C] border-[rgba(226,232,240,0.14)] text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1E2738] font-medium'
                     }`}
                   >
-                    <Icon size={14} className={isActive ? 'text-[#282C20]' : 'text-[#B4B8A5]'} />
+                    <Icon size={14} className={isActive ? 'text-white' : 'text-[#94A3B8]'} />
                     <span>{item.shortLabel}</span>
                   </button>
                 );

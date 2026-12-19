@@ -1,107 +1,80 @@
 :root {
-  color-scheme: dark;
+  /* Deep Slate Canvas & Elevated Surfaces (Zero Green) */
+  --sf-bg: #0f141e;
+  --sf-surface: #171e2c;
+  --sf-surface-soft: #131925;
+  --sf-surface-2: #1e2738;
+  --sf-surface-3: #263146;
+  --sf-surface-hover: #222c3f;
+  --sf-video-bg: #090d14;
+  --sf-video-elevated: #121824;
 
-  /* Lando Norris Primary Graphite + Warm Mist Hierarchy */
-  --ln-bg: #282c20;
-  --ln-surface-raised: #323728;
-  --ln-surface-soft: #2f3426;
-  --ln-surface-hover: #3a402e;
-  --ln-surface-tertiary: #414834;
-  --ln-ink: #f4f4ed;
-  --ln-ink-variant: #dde1d2;
-  --ln-ink-muted: #b4b8a5;
-  --ln-ink-subtle: #535450;
-  --ln-primary: #d2ff00;
-  --ln-primary-hover: #bfea1a;
-  --ln-on-primary: #282c20;
-  --ln-secondary: #b2c73a;
+  /* Crisp Alabaster Ink Hierarchy */
+  --sf-ink: #f8fafc;
+  --sf-ink-2: #cbd5e1;
+  --sf-ink-muted: #94a3b8;
+  --sf-ink-subtle: #64748b;
 
-  /* Bruno Simon Diorama Accents */
-  --bs-accent-warm: #df6c4f;
-  --bs-accent-gold: #ecd06f;
+  /* Electric Cobalt Primary CTA & Focus */
+  --sf-primary: #3b82f6;
+  --sf-primary-hover: #2563eb;
+  --sf-primary-ink: #ffffff;
+  --sf-primary-soft: rgba(59, 130, 246, 0.14);
+  --sf-primary-border: rgba(59, 130, 246, 0.42);
 
-  /* Canonical SIGHTFORGE Token Aliases */
-  --sf-canvas: var(--ln-bg);
-  --sf-bg: var(--ln-bg);
-  --sf-surface: var(--ln-surface-raised);
-  --sf-surface-soft: var(--ln-surface-soft);
-  --sf-surface-secondary: var(--ln-surface-soft);
-  --sf-surface-tertiary: var(--ln-surface-tertiary);
-  --sf-surface-hover: var(--ln-surface-hover);
-  --sf-surface-warm: rgba(236, 208, 111, 0.12);
-  --sf-surface-green: rgba(210, 255, 0, 0.1);
-  --sf-surface-pink: rgba(223, 108, 79, 0.15);
-  --sf-surface-blue: rgba(221, 225, 210, 0.08);
+  /* Semantic Telemetry Accents */
+  --sf-sky: #38bdf8;
+  --sf-sky-soft: rgba(56, 189, 248, 0.14);
+  --sf-sky-border: rgba(56, 189, 248, 0.36);
 
-  --sf-ink: var(--ln-ink);
-  --sf-ink-secondary: var(--ln-ink-variant);
-  --sf-ink-muted: var(--ln-ink-muted);
-  --sf-ink-subtle: var(--ln-ink-subtle);
+  --sf-amber: #f59e0b;
+  --sf-amber-soft: rgba(245, 158, 11, 0.14);
+  --sf-amber-border: rgba(245, 158, 11, 0.38);
 
-  /* Contrast-Driven Hairline Borders */
-  --sf-border-subtle: rgba(244, 244, 237, 0.1);
-  --sf-border: rgba(244, 244, 237, 0.16);
-  --sf-border-strong: rgba(244, 244, 237, 0.28);
+  --sf-rose: #f43f5e;
+  --sf-rose-ink: #fda4af;
+  --sf-rose-soft: rgba(244, 63, 94, 0.15);
+  --sf-rose-border: rgba(244, 63, 94, 0.42);
 
-  /* Brand & Accessible Semantic Accents */
-  --sf-yellow: var(--ln-primary);
-  --sf-yellow-hover: var(--ln-primary-hover);
-  --sf-yellow-soft: rgba(210, 255, 0, 0.12);
-  --sf-yellow-border: rgba(210, 255, 0, 0.42);
-  --sf-yellow-ink: var(--ln-on-primary);
+  /* Compatibility Aliases for Existing Components */
+  --sf-yellow: var(--sf-primary);
+  --sf-yellow-hover: var(--sf-primary-hover);
+  --sf-yellow-soft: var(--sf-primary-soft);
+  --sf-green: var(--sf-sky);
+  --sf-green-soft: var(--sf-sky-soft);
+  --sf-green-border: var(--sf-sky-border);
+  --sf-blue: var(--sf-primary);
+  --sf-blue-soft: var(--sf-primary-soft);
+  --sf-warning: var(--sf-amber);
+  --sf-warning-soft: var(--sf-amber-soft);
+  --sf-danger: var(--sf-rose);
+  --sf-danger-soft: var(--sf-rose-soft);
+  --sf-danger-border: var(--sf-rose-border);
+  --sf-pink: var(--sf-rose);
 
-  --sf-green: #b2c73a;
-  --sf-green-ink: #d2ff00;
-  --sf-pink: #df6c4f;
-  --sf-pink-ink: #ff9b82;
-  --sf-blue: #93c5fd;
-  --sf-blue-ink: #dde1d2;
-  --sf-danger: #df6c4f;
-  --sf-warning: #ecd06f;
+  /* Borders & Hairlines */
+  --sf-border: rgba(226, 232, 240, 0.14);
+  --sf-border-subtle: rgba(226, 232, 240, 0.08);
+  --sf-border-strong: rgba(226, 232, 240, 0.26);
 
-  /* Optical Media Stage */
-  --sf-video-stage: #1c1f16;
-  --sf-video-elevated: #24281d;
+  /* Crisp Corners & Shadows */
+  --sf-radius-sm: 8px;
+  --sf-radius-md: 12px;
+  --sf-radius-lg: 16px;
+  --radius-sm: var(--sf-radius-sm);
+  --radius-md: var(--sf-radius-md);
 
-  /* Flat Contrast-Driven Depth & Crisp Focus */
-  --sf-shadow-xs: 0 1px 0 rgba(0, 0, 0, 0.24);
-  --sf-shadow-sm: 0 8px 20px -10px rgba(0, 0, 0, 0.45);
-  --sf-shadow-md: 0 16px 32px -12px rgba(0, 0, 0, 0.55);
-  --sf-focus-ring: 0 0 0 3px rgba(210, 255, 0, 0.28);
+  --sf-shadow-card: 0 1px 2px rgba(2, 6, 23, 0.45), 0 10px 28px -12px rgba(2, 6, 23, 0.55);
+  --sf-shadow-elevated: 0 18px 40px -16px rgba(2, 6, 23, 0.72);
 
-  /* Signature Radii */
-  --radius-sm: 7.2px;
-  --radius-md: 9.87px;
-  --sf-radius-xs: 6px;
-  --sf-radius-sm: 7.2px;
-  --sf-radius-md: 9.87px;
-  --sf-radius-lg: 12px;
+  /* Smooth GPU Motion */
+  --sf-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snappy: var(--sf-ease-out);
+  --sf-duration-fast: 150ms;
+  --sf-duration-base: 220ms;
 
-  /* Layout Shell Dimensions */
-  --sf-header-h-mobile: 64px;
-  --sf-header-h: 72px;
-  --sf-sidebar-w: 256px;
-  --sf-sidebar-rail-w: 76px;
-  --sf-content-max: 1480px;
-
-  /* Typography Families & Scale */
-  --font-display: 'Brier', 'Mona Sans Variable', var(--font-plus-jakarta), 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-ui: 'Mona Sans Variable', var(--font-plus-jakarta), 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-numeric: var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  --sf-text-display: clamp(1.875rem, 3.2vw, 2.75rem);
-  --sf-text-h1: clamp(1.5rem, 2.4vw, 2.125rem);
-  --sf-text-h2: 1.0625rem;
-  --sf-text-h3: 0.9375rem;
-  --sf-text-body: 0.875rem;
-  --sf-text-caption: 0.75rem;
-  --sf-text-micro: 0.6875rem;
-
-  /* Motion Timing */
-  --ease-snappy: cubic-bezier(0.65, 0.05, 0, 1);
-  --sf-ease-out: cubic-bezier(0.65, 0.05, 0, 1);
-  --sf-duration-fast: 160ms;
-  --sf-duration-base: 260ms;
-  --duration-ambient: 750ms;
+  /* Typography */
+  --font-display: var(--font-space-grotesk), system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }

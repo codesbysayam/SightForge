@@ -3,31 +3,26 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
 interface RevealProps {
   children: React.ReactNode;
   delay?: number;
   className?: string;
 }
 
-const SNAPPY_EASE: [number, number, number, number] = [0.65, 0.05, 0, 1];
+export function Reveal({ children, delay = 0, className = '' }: RevealProps) {
+  const prefersReduced = useReducedMotion();
 
-export default function Reveal({ children, delay = 0, className = '' }: RevealProps) {
-  const prefersReducedMotion = useReducedMotion();
-
-  if (prefersReducedMotion) {
+  if (prefersReduced) {
     return <div className={className}>{children}</div>;
   }
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{
-        duration: 0.34,
-        delay,
-        ease: SNAPPY_EASE,
-      }}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, delay, ease: EASE_OUT }}
       className={className}
     >
       {children}
@@ -35,33 +30,30 @@ export default function Reveal({ children, delay = 0, className = '' }: RevealPr
   );
 }
 
-export function PageTransition({
-  children,
-  pageKey,
-  className = '',
-}: {
+interface PageTransitionProps {
   children: React.ReactNode;
   pageKey: string;
   className?: string;
-}) {
-  const prefersReducedMotion = useReducedMotion();
+}
 
-  if (prefersReducedMotion) {
+export function PageTransition({ children, pageKey, className = '' }: PageTransitionProps) {
+  const prefersReduced = useReducedMotion();
+
+  if (prefersReduced) {
     return <div className={className}>{children}</div>;
   }
 
   return (
     <motion.div
       key={pageKey}
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{
-        duration: 0.24,
-        ease: SNAPPY_EASE,
-      }}
+      transition={{ duration: 0.18, ease: EASE_OUT }}
       className={className}
     >
       {children}
     </motion.div>
   );
 }
+
+export default Reveal;

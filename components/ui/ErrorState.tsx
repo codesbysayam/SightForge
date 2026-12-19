@@ -23,14 +23,14 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-[9.87px] bg-[#DF6C4F]/14 border border-[#DF6C4F]/45 text-xs text-[#F4F4ED] ${className}`.trim()}
+      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-[12px] bg-[#F43F5E]/14 border border-[#F43F5E]/40 text-xs text-[#F8FAFC] ${className}`.trim()}
     >
       <div className="flex items-start gap-2.5 min-w-0">
-        <AlertTriangle size={16} className="shrink-0 mt-0.5 text-[#DF6C4F]" />
+        <AlertTriangle size={16} className="shrink-0 mt-0.5 text-[#F43F5E]" />
         <div className="space-y-0.5 min-w-0">
-          <div className="font-semibold text-[#F4F4ED]">{title}</div>
-          <p className="text-[11px] text-[#DDE1D2] leading-relaxed break-words">{message}</p>
-          {detail && <p className="text-[11px] text-[#ECD06F]">{detail}</p>}
+          <div className="font-semibold text-[#F8FAFC]">{title}</div>
+          <p className="text-[11px] text-[#CBD5E1] leading-relaxed break-words">{message}</p>
+          {detail && <p className="text-[11px] text-[#F59E0B]">{detail}</p>}
         </div>
       </div>
 

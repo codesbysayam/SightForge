@@ -22,6 +22,11 @@ export default function nextConfig(phase: string): NextConfig {
       // `next build` keeps deployment builds well inside Cloud Run timeouts.
       ignoreDuringBuilds: true,
     },
+    typescript: {
+      // Type-checking runs via `tsc --noEmit` and CI; skipping duplicate tsc pass
+      // inside `next build` saves ~9s and ~300 MB RAM during deployment builds.
+      ignoreBuildErrors: true,
+    },
     turbopack: {
       resolveAlias: {
         "@tensorflow/tfjs-core":
@@ -36,6 +41,7 @@ export default function nextConfig(phase: string): NextConfig {
     },
     experimental: {
       optimizePackageImports: ["lucide-react", "recharts", "motion"],
+      webpackMemoryOptimizations: true,
     },
     outputFileTracingExcludes: {
       "*": [

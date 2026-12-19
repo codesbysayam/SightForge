@@ -101,7 +101,7 @@ export function ObjectDetectionOverlay({
   showTrackIds = true,
   showSkeleton = false,
   showKeypoints = false,
-  color = '#B2C73A',
+  color = '#3B82F6',
   debugMode = false,
 }: ObjectDetectionOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -159,10 +159,10 @@ export function ObjectDetectionOverlay({
         ctx.beginPath();
         ctx.strokeRect(x, y, w, h);
 
-        // High-voltage vivid lime corner brackets
+        // Crisp sky cyan corner brackets
         const cornerLen = Math.min(14, w * 0.22, h * 0.22);
         ctx.lineWidth = 3.5;
-        ctx.strokeStyle = '#D2FF00';
+        ctx.strokeStyle = '#38BDF8';
 
         // Top-left
         ctx.beginPath();
@@ -209,7 +209,7 @@ export function ObjectDetectionOverlay({
           const tagW = textMetrics.width + paddingH * 2;
           const tagY = Math.max(0, y - tagH);
 
-          ctx.fillStyle = '#D2FF00';
+          ctx.fillStyle = '#3B82F6';
           ctx.beginPath();
           if (typeof ctx.roundRect === 'function') {
             ctx.roundRect(x, tagY, tagW, tagH, [4, 4, 0, 0]);
@@ -218,7 +218,7 @@ export function ObjectDetectionOverlay({
           }
           ctx.fill();
 
-          ctx.fillStyle = '#282C20';
+          ctx.fillStyle = '#FFFFFF';
           ctx.fillText(labelText, x + paddingH, tagY + 13);
         }
       }
@@ -235,7 +235,7 @@ export function ObjectDetectionOverlay({
           }
 
           ctx.lineWidth = 2;
-          ctx.strokeStyle = '#ECD06F';
+          ctx.strokeStyle = '#F59E0B';
           for (const [from, to] of SKELETON_PAIRS) {
             const p1 = kpMap.get(from);
             const p2 = kpMap.get(to);
@@ -255,10 +255,10 @@ export function ObjectDetectionOverlay({
 
                 ctx.beginPath();
                 ctx.arc(kx, ky, 3.5, 0, Math.PI * 2);
-                ctx.fillStyle = '#D2FF00';
+                ctx.fillStyle = '#38BDF8';
                 ctx.fill();
                 ctx.lineWidth = 1.5;
-                ctx.strokeStyle = '#282C20';
+                ctx.strokeStyle = '#0F141E';
                 ctx.stroke();
               }
             }
@@ -268,9 +268,9 @@ export function ObjectDetectionOverlay({
 
       if (debugMode) {
         ctx.font = '600 10px ui-monospace, SFMono-Regular, monospace';
-        ctx.fillStyle = 'rgba(28, 31, 22, 0.85)';
+        ctx.fillStyle = 'rgba(15, 20, 30, 0.85)';
         ctx.fillRect(offsetX + 8, offsetY + 8, 178, 20);
-        ctx.fillStyle = '#D2FF00';
+        ctx.fillStyle = '#38BDF8';
         ctx.fillText(
           `SRC ${srcW}x${srcH} | BOXES ${detections.length}`,
           offsetX + 14,
