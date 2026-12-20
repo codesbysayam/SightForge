@@ -18,32 +18,67 @@ export async function detectPersons(
   source: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement,
   minScore = 0.35
 ): Promise<PersonDetection[]> {
-  if (source instanceof HTMLVideoElement) {
-    if (source.readyState < 2 || source.videoWidth === 0 || source.videoHeight === 0) {
+  if (!source || typeof source !== 'object') return [];
+
+  if (
+    typeof HTMLVideoElement !== 'undefined' &&
+    source instanceof HTMLVideoElement
+  ) {
+    if (source.readyState < 2 || source.videoWidth <= 0 || source.videoHeight <= 0) {
       return [];
     }
-  } else if (source instanceof HTMLImageElement) {
-    if (!source.complete || source.naturalWidth === 0 || source.naturalHeight === 0) {
+  } else if (
+    typeof HTMLImageElement !== 'undefined' &&
+    source instanceof HTMLImageElement
+  ) {
+    if (!source.complete || source.naturalWidth <= 0 || source.naturalHeight <= 0) {
       return [];
     }
-  } else if (source.width === 0 || source.height === 0) {
+  } else if (
+    !Number.isFinite(source.width) ||
+    !Number.isFinite(source.height) ||
+    source.width <= 0 ||
+    source.height <= 0
+  ) {
     return [];
   }
 
-  const predictions = await model.detect(source, 20, Math.max(0.05, minScore * 0.7));
+  const threshold = Number.isFinite(minScore)
+    ? Math.min(1, Math.max(0, minScore))
+    : 0.35;
+  const predictions = await model.detect(source, 20, Math.max(0.05, threshold * 0.7));
+
+  if (!Array.isArray(predictions)) return [];
 
   return predictions
     .filter((prediction) => {
-      if (prediction.class.trim().toLowerCase() !== 'person' || prediction.score < minScore) {
+      if (
+        !prediction ||
+        typeof prediction.class !== 'string' ||
+        prediction.class.trim().toLowerCase() !== 'person' ||
+        !Number.isFinite(prediction.score) ||
+        prediction.score < threshold ||
+        !Array.isArray(prediction.bbox) ||
+        prediction.bbox.length < 4
+      ) {
         return false;
       }
-      const [, , bw, bh] = prediction.bbox;
-      if (!Number.isFinite(bw) || !Number.isFinite(bh) || bw <= 0 || bh <= 0) {
+
+      const [x, y, width, height] = prediction.bbox;
+      if (
+        !Number.isFinite(x) ||
+        !Number.isFinite(y) ||
+        !Number.isFinite(width) ||
+        !Number.isFinite(height) ||
+        width <= 0 ||
+        height <= 0
+      ) {
         return false;
       }
-      const area = bw * bh;
-      const aspect = bw / Math.max(1, bh);
-      return area >= 2400 && aspect >= 0.22 && aspect <= 3.2;
+
+      const area = width * height;
+      const aspect = width / height;
+      return Number.isFinite(area) && area >= 2400 && aspect >= 0.22 && aspect <= 3.2;
     })
     .map((prediction) => ({
       label: 'Person',
