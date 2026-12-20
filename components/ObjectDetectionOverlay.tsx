@@ -216,7 +216,14 @@ export function ObjectDetectionOverlay({
           }
           const labelText = parts.join(' ');
 
-          ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+          const rootStyles =
+            typeof window !== 'undefined'
+              ? window.getComputedStyle(document.documentElement)
+              : null;
+          const uiFont =
+            rootStyles?.getPropertyValue('--font-inter').trim() ||
+            'system-ui, -apple-system, sans-serif';
+          ctx.font = `700 11px ${uiFont}`;
           const textMetrics = ctx.measureText(labelText);
           const paddingH = 7;
           const tagH = 19;
@@ -281,7 +288,14 @@ export function ObjectDetectionOverlay({
       }
 
       if (debugMode) {
-        ctx.font = '600 10px ui-monospace, SFMono-Regular, monospace';
+        const rootStyles =
+          typeof window !== 'undefined'
+            ? window.getComputedStyle(document.documentElement)
+            : null;
+        const monoFont =
+          rootStyles?.getPropertyValue('--font-jetbrains-mono').trim() ||
+          'ui-monospace, SFMono-Regular, monospace';
+        ctx.font = `600 10px ${monoFont}`;
         ctx.fillStyle = 'rgba(15, 20, 30, 0.85)';
         ctx.fillRect(offsetX + 8, offsetY + 8, 178, 20);
         ctx.fillStyle = '#38BDF8';

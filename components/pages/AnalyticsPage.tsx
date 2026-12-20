@@ -184,8 +184,24 @@ export default function AnalyticsPage({
                   margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(226,232,240,0.1)" />
-                  <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: '#94A3B8' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#94A3B8' }} unit="ms" />
+                  <XAxis
+                    dataKey="timeLabel"
+                    tick={{
+                      fontSize: 11,
+                      fill: '#94A3B8',
+                      fontFamily:
+                        'var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace',
+                    }}
+                  />
+                  <YAxis
+                    tick={{
+                      fontSize: 11,
+                      fill: '#94A3B8',
+                      fontFamily:
+                        'var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace',
+                    }}
+                    unit="ms"
+                  />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: '#131925',
@@ -193,9 +209,19 @@ export default function AnalyticsPage({
                       borderRadius: '8px',
                       color: '#F8FAFC',
                       fontSize: '12px',
+                      fontFamily:
+                        'var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace',
+                      fontVariantNumeric: 'tabular-nums',
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: '11px', color: '#CBD5E1' }} />
+                  <Legend
+                    wrapperStyle={{
+                      fontSize: '11px',
+                      color: '#CBD5E1',
+                      fontFamily:
+                        'var(--font-inter), ui-sans-serif, system-ui, sans-serif',
+                    }}
+                  />
                   <Area
                     type="monotone"
                     dataKey="latencyMs"
@@ -230,8 +256,24 @@ export default function AnalyticsPage({
                   margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(226,232,240,0.1)" />
-                  <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: '#94A3B8' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#94A3B8' }} />
+                  <XAxis
+                    dataKey="timeLabel"
+                    tick={{
+                      fontSize: 11,
+                      fill: '#94A3B8',
+                      fontFamily:
+                        'var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace',
+                    }}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{
+                      fontSize: 11,
+                      fill: '#94A3B8',
+                      fontFamily:
+                        'var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace',
+                    }}
+                  />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: '#131925',
@@ -239,9 +281,19 @@ export default function AnalyticsPage({
                       borderRadius: '8px',
                       color: '#F8FAFC',
                       fontSize: '12px',
+                      fontFamily:
+                        'var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace',
+                      fontVariantNumeric: 'tabular-nums',
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: '11px', color: '#CBD5E1' }} />
+                  <Legend
+                    wrapperStyle={{
+                      fontSize: '11px',
+                      color: '#CBD5E1',
+                      fontFamily:
+                        'var(--font-inter), ui-sans-serif, system-ui, sans-serif',
+                    }}
+                  />
                   <Line
                     type="stepAfter"
                     dataKey="personCount"

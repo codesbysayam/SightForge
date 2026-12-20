@@ -20,7 +20,7 @@
     background-color: var(--sf-bg);
     color: var(--sf-ink);
     color-scheme: dark;
-    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
     font-size: 14px;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
@@ -29,10 +29,27 @@
     overflow-x: clip;
   }
 
+  button,
+  input,
+  select,
+  textarea,
+  optgroup {
+    font-family: inherit;
+  }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
   h1,
   h2,
   h3,
-  .sf-display {
+  .sf-display,
+  .sf-h1,
+  .sf-h2 {
     font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
     letter-spacing: -0.025em;
     text-wrap: balance;
