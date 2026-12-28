@@ -3,12 +3,12 @@
 # ==============================================================================
 
 from typing import Any, List, Optional
+
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
-_PLACEHOLDER_SECRET = "placeholder_secret_key_change_in_production"
-_PLACEHOLDER_DB_PASSWORD = "secure_database_password_here"
+_PLACEHOLDER_SECRET = "placeholder_secret_key_change_in_production"  # nosec B105 -- non-secret sentinel rejected in production validation
+_PLACEHOLDER_DB_PASSWORD = "secure_database_password_here"  # nosec B105 -- non-secret sentinel rejected in production validation
 
 
 class Settings(BaseSettings):

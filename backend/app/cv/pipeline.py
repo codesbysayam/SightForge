@@ -2,13 +2,14 @@ import math
 import os
 import time
 from typing import Dict, List, Optional
+
 import numpy as np
 
 from .config import CVConfig
 from .detector import PersonDetector
 from .pose import PoseDetector
-from .tracker import PersonTracker
 from .schemas import CVFrameResult, Detection, PersonPose
+from .tracker import PersonTracker
 
 
 def _is_valid_detection(det: Detection) -> bool:
