@@ -4,8 +4,11 @@ These tests use a tiny fake Ultralytics result so they do not download model
 weights or require a GPU. They verify the adapter's output contract only.
 """
 from __future__ import annotations
+
 from types import SimpleNamespace
+
 import numpy as np
+
 from backend.app.cv.tracker import PersonTracker
 
 
