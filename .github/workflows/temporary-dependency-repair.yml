@@ -1,0 +1,46 @@
+name: Temporary dependency lock repair
+
+on:
+  push:
+    branches:
+      - test/tracker-lifecycle-failures
+
+permissions:
+  contents: write
+
+jobs:
+  repair-lockfile:
+    if: "!contains(github.event.head_commit.message, 'fix(deps): commit patched lockfile')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: test/tracker-lifecycle-failures
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Resolve compatible dependency overrides
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Apply non-breaking security updates
+        run: npm audit fix --package-lock-only --ignore-scripts
+
+      - name: Verify clean install
+        run: npm ci
+
+      - name: Require no high-severity vulnerabilities
+        run: npm audit --audit-level=high
+
+      - name: Commit regenerated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "No lockfile changes to commit."
+          else
+            git commit -m "fix(deps): commit patched lockfile"
+            git push origin HEAD:test/tracker-lifecycle-regressions
+          fi
