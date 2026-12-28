@@ -7,6 +7,12 @@
 @source "../lib";
 @source "../utils";
 
+:root {
+  --font-inter: var(--font-plus-jakarta-sans);
+  --font-space-grotesk: var(--font-plus-jakarta-sans);
+  --font-instrument-serif: Georgia, 'Times New Roman', serif;
+}
+
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
