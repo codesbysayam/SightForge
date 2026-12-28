@@ -83,8 +83,8 @@ class MetricsCollector:
                     "allocated_vram_mb": round(torch.cuda.memory_allocated(0) / (1024**2), 2),
                     "total_vram_mb": round(torch.cuda.get_device_properties(0).total_memory / (1024**2), 2)
                 }
-        except Exception:
-            pass
+        except Exception as exc:
+            gpu_stats = {"available": False, "error": type(exc).__name__}
 
         return {
             "average_fps": round(self.get_average_fps(), 2),

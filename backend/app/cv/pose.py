@@ -1,5 +1,7 @@
 from typing import Any, List, Optional
+
 import numpy as np
+
 from .schemas import Keypoint, PersonPose
 
 COCO_KEYPOINTS = [
