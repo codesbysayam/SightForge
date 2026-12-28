@@ -5,14 +5,15 @@
 import os
 from contextlib import asynccontextmanager
 from typing import Any, AsyncGenerator, Dict
+
 from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.core.config import settings
+from backend.app.core.exceptions import VisionTrackException, global_exception_handler
 from backend.app.core.logging import setup_logger
-from backend.app.core.exceptions import global_exception_handler, VisionTrackException
-from backend.app.middleware.middleware import RequestTimingMiddleware
 from backend.app.database.database import verify_database_connection
+from backend.app.middleware.middleware import RequestTimingMiddleware
 from backend.app.routes.camera import router as camera_router
 from backend.app.routes.cv import router as cv_router
 from backend.app.routes.health import router as health_router
