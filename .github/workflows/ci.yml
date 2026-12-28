@@ -64,6 +64,8 @@ jobs:
         run: ruff check backend/app/cv backend/app/routes backend/app/schemas backend/app/core/config.py backend/app/main.py backend/app/tests
 
       - name: Pytest suite
+        env:
+          PYTHONPATH: ${{ github.workspace }}
         run: pytest -q backend/app/tests vision_engine/tests
 
   security:
