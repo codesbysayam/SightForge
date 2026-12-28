@@ -102,7 +102,7 @@ class PersonTracker:
                 else [None] * len(boxes)
             )
 
-            for bbox, conf, cls_id, trk_id in zip(xyxy, confidences, class_ids, track_ids):
+            for bbox, conf, cls_id, trk_id in zip(xyxy, confidences, class_ids, track_ids, strict=True):
                 if cls_id != self.person_class_id:
                     continue
 
