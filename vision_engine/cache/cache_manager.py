@@ -4,10 +4,13 @@
 
 import time
 import os
-import pickle
+import json
 import hashlib
+import logging
 from abc import ABC, abstractmethod
 from typing import Dict, Any, Optional, Tuple
+
+logger = logging.getLogger(__name__)
 
 
 class ICache(ABC):
@@ -68,7 +71,7 @@ class DiskCache(ICache):
         os.makedirs(self.cache_dir, exist_ok=True)
 
     def _get_file_path(self, key: str) -> str:
-        hashed_key = hashlib.md5(key.encode("utf-8")).hexdigest()
+        hashed_key = hashlib.sha256(key.encode("utf-8")).hexdigest()
         return os.path.join(self.cache_dir, f"{hashed_key}.cache")
 
     def get(self, key: str) -> Optional[Any]:
@@ -76,9 +79,10 @@ class DiskCache(ICache):
         if not os.path.exists(path):
             return None
         try:
-            with open(path, "rb") as f:
-                data = pickle.load(f)
-            val, expiry = data
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            val = data["value"]
+            expiry = float(data["expiry"])
             if time.time() > expiry:
                 self.delete(key)
                 return None
@@ -91,10 +95,10 @@ class DiskCache(ICache):
         expiry = time.time() + ttl
         path = self._get_file_path(key)
         try:
-            with open(path, "wb") as f:
-                pickle.dump((value, expiry), f)
-        except Exception:
-            pass
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"value": value, "expiry": expiry}, f, separators=(",", ":"))
+        except (OSError, TypeError, ValueError) as exc:
+            logger.warning("Disk cache write skipped: %s", type(exc).__name__)
 
     def delete(self, key: str) -> None:
         path = self._get_file_path(key)
@@ -141,7 +145,7 @@ class RedisCacheAdapter(ICache):
             data = self._client.get(key)
             if data is None:
                 return None
-            return pickle.loads(data)
+            return json.loads(data)
         except Exception:
             return self._fallback.get(key)
 
@@ -150,8 +154,10 @@ class RedisCacheAdapter(ICache):
             self._fallback.set(key, value, ttl_seconds)
             return
         try:
-            serialized = pickle.dumps(value)
+            serialized = json.dumps(value, separators=(",", ":")).encode("utf-8")
             self._client.set(key, serialized, ex=ttl_seconds)
+        except (TypeError, ValueError):
+            self._fallback.set(key, value, ttl_seconds)
         except Exception:
             self._fallback.set(key, value, ttl_seconds)
 
