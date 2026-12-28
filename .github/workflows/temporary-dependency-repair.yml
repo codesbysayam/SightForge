@@ -42,5 +42,5 @@ jobs:
             echo "No lockfile changes to commit."
           else
             git commit -m "fix(deps): commit patched lockfile"
-            git push origin HEAD:test/tracker-lifecycle-regressions
+            git push origin HEAD:test/tracker-lifecycle-failures
           fi
