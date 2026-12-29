@@ -1,37 +1,26 @@
 import type { Metadata, Viewport } from 'next';
-import {
-  Space_Grotesk,
-  Instrument_Serif,
-  Inter,
-  JetBrains_Mono,
-} from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
+// Self-hosted fonts keep production builds deterministic and remove the
+// build-time dependency on Google's font CSS endpoint.
+const spaceGrotesk = localFont({
+  src: './fonts/plus-jakarta-sans-latin.woff2',
+  weight: '400 800',
   variable: '--font-space-grotesk',
   display: 'swap',
 });
 
-const instrumentSerif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: ['400'],
-  style: ['normal', 'italic'],
-  variable: '--font-instrument-serif',
-  display: 'swap',
-});
-
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const inter = localFont({
+  src: './fonts/plus-jakarta-sans-latin.woff2',
+  weight: '400 800',
   variable: '--font-inter',
   display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const jetbrainsMono = localFont({
+  src: './fonts/jetbrains-mono-latin.woff2',
+  weight: '400 700',
   variable: '--font-jetbrains-mono',
   display: 'swap',
 });
@@ -86,9 +75,7 @@ export const metadata: Metadata = {
       'max-video-preview': -1,
     },
   },
-  alternates: {
-    canonical: '/',
-  },
+  alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     locale: 'en_US',
@@ -97,14 +84,12 @@ export const metadata: Metadata = {
     title: 'SIGHTFORGE | See. Track. Understand.',
     description:
       'Industrial real-time edge computer vision console with local browser COCO-SSD detection, per-camera tracking, and live occupancy analytics.',
-    images: [
-      {
-        url: '/assets/demo-workspace-frame.jpg',
-        width: 1280,
-        height: 720,
-        alt: 'SIGHTFORGE real-time computer vision inspection workspace frame',
-      },
-    ],
+    images: [{
+      url: '/assets/demo-workspace-frame.jpg',
+      width: 1280,
+      height: 720,
+      alt: 'SIGHTFORGE real-time computer vision inspection workspace frame',
+    }],
   },
   twitter: {
     card: 'summary_large_image',
@@ -113,11 +98,7 @@ export const metadata: Metadata = {
       'Real-time edge computer vision console for local camera detection, multi-object tracking, and occupancy analytics.',
     images: ['/assets/demo-workspace-frame.jpg'],
   },
-  icons: {
-    icon: '/icon.svg',
-    shortcut: '/icon.svg',
-    apple: '/icon.svg',
-  },
+  icons: { icon: '/icon.svg', shortcut: '/icon.svg', apple: '/icon.svg' },
   category: 'technology',
 };
 
@@ -153,14 +134,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${instrumentSerif.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="font-sans bg-[#0F141E] text-[#F8FAFC] min-h-screen antialiased selection:bg-[#3B82F6] selection:text-white">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(softwareApplicationSchema),
-          }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplicationSchema) }}
         />
         {children}
       </body>
