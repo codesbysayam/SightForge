@@ -73,3 +73,37 @@ def test_production_settings_reject_placeholder_secrets() -> None:
         POSTGRES_PASSWORD="StrongUniquePassword_2026!",
     )
     assert valid.APP_ENV == "production"
+
+
+
+def test_readiness_probe_returns_503_when_dependencies_are_unavailable(monkeypatch) -> None:
+    from backend.app.routes import health
+
+    monkeypatch.setattr(health, "verify_database_connection", lambda: False)
+    response = asyncio.run(health.health_ready())
+
+    assert response.status_code == 503
+    assert response.body
+    assert b'"status":"degraded"' in response.body
+
+
+def test_readiness_probe_returns_200_when_dependencies_are_ready(monkeypatch) -> None:
+    from backend.app.routes import health
+
+    class _ReadyComponent:
+        def is_ready(self) -> bool:
+            return True
+
+    class _ReadyPipeline:
+        class config:
+            tracking_enabled = False
+
+        detector = _ReadyComponent()
+        tracker = None
+
+    monkeypatch.setattr(health, "verify_database_connection", lambda: True)
+    monkeypatch.setattr(health, "get_pipeline", lambda: _ReadyPipeline())
+    response = asyncio.run(health.health_ready())
+
+    assert response.status_code == 200
+    assert b'"status":"ready"' in response.body
