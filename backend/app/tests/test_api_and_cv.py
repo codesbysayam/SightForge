@@ -73,3 +73,26 @@ def test_production_settings_reject_placeholder_secrets() -> None:
         POSTGRES_PASSWORD="StrongUniquePassword_2026!",
     )
     assert valid.APP_ENV == "production"
+
+
+class _BoundedUpload:
+    def __init__(self, payload: bytes) -> None:
+        self.payload = payload
+        self.read_limit = None
+        self.content_type = "image/jpeg"
+
+    async def read(self, size: int = -1) -> bytes:
+        self.read_limit = size
+        return self.payload[:size]
+
+
+def test_frame_upload_reads_only_one_byte_over_the_limit() -> None:
+    from fastapi import HTTPException
+    from backend.app.routes.cv import MAX_FRAME_UPLOAD_BYTES, process_frame
+
+    upload = _BoundedUpload(b"x" * (MAX_FRAME_UPLOAD_BYTES + 1))
+    with pytest.raises(HTTPException) as exc_info:
+        asyncio.run(process_frame(file=upload))
+
+    assert exc_info.value.status_code == 413
+    assert upload.read_limit == MAX_FRAME_UPLOAD_BYTES + 1

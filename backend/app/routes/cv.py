@@ -18,6 +18,7 @@ class CVThresholdsUpdate(BaseModel):
 
 router = APIRouter()
 logger = logging.getLogger("sightforge.cv")
+MAX_FRAME_UPLOAD_BYTES = 10 * 1024 * 1024
 
 _pipeline_instance: Optional[CVPipeline] = None
 
@@ -134,7 +135,15 @@ async def process_frame(
             detail="Upload a JPEG, PNG, or WebP frame.",
         )
 
-    raw_bytes = await file.read()
+    # Read at most one byte beyond the limit so an oversized upload cannot be
+    # fully buffered in memory before it is rejected.
+    raw_bytes = await file.read(MAX_FRAME_UPLOAD_BYTES + 1)
+
+    if len(raw_bytes) > MAX_FRAME_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="Image exceeds the 10 MB limit.",
+        )
 
     if not raw_bytes:
         raise HTTPException(
@@ -142,11 +151,6 @@ async def process_frame(
             detail="Uploaded image is empty.",
         )
 
-    if len(raw_bytes) > 10 * 1024 * 1024:
-        raise HTTPException(
-            status_code=413,
-            detail="Image exceeds the 10 MB limit.",
-        )
 
     encoded = np.frombuffer(raw_bytes, dtype=np.uint8)
     frame = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
