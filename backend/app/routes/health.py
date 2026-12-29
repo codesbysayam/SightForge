@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict
 
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 
 from backend.app.database.database import verify_database_connection
 from backend.app.routes.cv import get_pipeline
@@ -19,11 +20,8 @@ async def health_live() -> Dict[str, Any]:
 
 
 @router.get("/health/ready")
-async def health_ready() -> Dict[str, Any]:
-    """
-    Readiness probe verifying real database and CV model state.
-    Never fabricates 'ok' for unchecked or unavailable dependencies.
-    """
+async def health_ready() -> JSONResponse:
+    """Readiness probe verifying real database and CV model state."""
     db_ok = False
     try:
         db_ok = bool(verify_database_connection())
@@ -42,8 +40,7 @@ async def health_ready() -> Dict[str, Any]:
         cv_status = "unavailable"
 
     overall_ready = db_ok and cv_status == "ok"
-
-    return {
+    payload = {
         "status": "ready" if overall_ready else "degraded",
         "checks": {
             "api": "ok",
@@ -52,3 +49,4 @@ async def health_ready() -> Dict[str, Any]:
         },
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
+    return JSONResponse(status_code=200 if overall_ready else 503, content=payload)
