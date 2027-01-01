@@ -1,6 +1,7 @@
 import os
 from dataclasses import dataclass
 
+
 @dataclass
 class CVConfig:
     person_model: str = os.getenv("PERSON_MODEL", "models/yolov8n.pt")
