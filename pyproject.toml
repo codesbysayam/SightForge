@@ -34,8 +34,6 @@ skip = [".git", "node_modules", ".venv"]
 [tool.ruff]
 line-length = 120
 target-version = "py310"
-select = ["E", "F", "B", "I", "C90"]
-ignore = ["E501"] # Black handles line-length
 exclude = [
     ".git",
     "node_modules",
@@ -44,7 +42,11 @@ exclude = [
     "build"
 ]
 
-[tool.ruff.mccabe]
+[tool.ruff.lint]
+select = ["E", "F", "B", "I", "C90"]
+ignore = ["E501"] # Black handles line-length
+
+[tool.ruff.lint.mccabe]
 max-complexity = 15
 
 [tool.mypy]
