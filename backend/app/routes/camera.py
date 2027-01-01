@@ -4,7 +4,9 @@
 
 import secrets
 from typing import List
+
 from fastapi import APIRouter, HTTPException, status
+
 from backend.app.schemas.camera import CameraCreate, CameraResponse
 
 router = APIRouter()
