@@ -1,6 +1,6 @@
 import logging
 import os
-from typing import Any, Dict, Optional
+from typing import Annotated, Any, Dict, Optional
 
 import cv2
 import numpy as np
@@ -103,7 +103,7 @@ async def reset_tracker(
 
 @router.post("/frame")
 async def process_frame(
-    file: UploadFile = File(...),
+    file: Annotated[UploadFile, File()],
     confidence: float = 0.30,
     iou: float = 0.45,
     camera_id: str = Query(default="default", min_length=1, max_length=64),
