@@ -73,3 +73,31 @@ def test_production_settings_reject_placeholder_secrets() -> None:
         POSTGRES_PASSWORD="StrongUniquePassword_2026!",
     )
     assert valid.APP_ENV == "production"
+
+def test_production_settings_reject_debug_mode() -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            APP_ENV="production",
+            DEBUG=True,
+            SECRET_KEY="a" * 40,
+            POSTGRES_PASSWORD="StrongUniquePassword_2026!",
+        )
+
+
+def test_production_settings_reject_short_secret_key() -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            APP_ENV="production",
+            DEBUG=False,
+            SECRET_KEY="too-short",
+            POSTGRES_PASSWORD="StrongUniquePassword_2026!",
+        )
+
+
+def test_production_settings_reject_missing_database_password() -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            APP_ENV="production",
+            DEBUG=False,
+            SECRET_KEY="a" * 40,
+        )
