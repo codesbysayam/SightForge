@@ -4,8 +4,9 @@
 
 from typing import Any, List, Optional
 
-from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from pydantic import field_validator, model_validator
 
 
 _PLACEHOLDER_SECRET = "placeholder_secret_key_change_in_production"
