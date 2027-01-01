@@ -105,7 +105,7 @@ class PersonDetector:
             confidences = boxes.conf.cpu().numpy()
             class_ids = boxes.cls.cpu().numpy().astype(int)
 
-            for bbox, conf, cls_id in zip(xyxy, confidences, class_ids):
+            for bbox, conf, cls_id in zip(xyxy, confidences, class_ids, strict=True):
                 # Filter person class
                 if cls_id != self.person_class_id:
                     continue
